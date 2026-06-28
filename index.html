@@ -1,0 +1,4816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Switch ROM 游戏库</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px;-webkit-text-size-adjust:100%}
+body{
+background:#0b0b1a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:40px
+}
+.header{
+background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#1e1b4b 100%);
+padding:16px 20px 14px;text-align:center;position:sticky;top:0;z-index:100;
+backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+border-bottom:1px solid rgba(99,102,241,0.3)
+}
+.header h1{font-size:1.3rem;font-weight:700;letter-spacing:.02em}
+.header .sub{font-size:.72rem;color:#94a3b8;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 8px}
+.stat-card{
+background:linear-gradient(135deg,rgba(30,27,75,.9),rgba(49,46,129,.55));
+border:1px solid rgba(99,102,241,.2);border-radius:12px;padding:12px 8px;text-align:center
+}
+.stat-card .sv{font-size:1.25rem;font-weight:800;color:#a5b4fc;line-height:1.2}
+.stat-card .sl{font-size:.65rem;color:#94a3b8;margin-top:2px}
+.stat-card.hl{border-color:rgba(244,114,182,.45);background:linear-gradient(135deg,rgba(76,29,149,.55),rgba(219,39,119,.25))}
+.stat-card.hl .sv{color:#f9a8d4}
+.toolbar{padding:6px 12px;display:flex;flex-direction:column;gap:8px}
+.search-wrap{position:relative}
+.search-wrap input{
+width:100%;padding:10px 14px 10px 36px;border-radius:22px;border:1px solid rgba(99,102,241,.3);
+background:rgba(30,27,75,.7);color:#e2e8f0;font-size:.85rem;outline:none;
+-webkit-appearance:none;transition:border-color .2s
+}
+.search-wrap input:focus{border-color:rgba(129,140,248,.6)}
+.search-wrap input::placeholder{color:#64748b}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:.9rem;pointer-events:none}
+.cat-bar{display:flex;flex-wrap:wrap;gap:6px}
+.cat-btn{
+padding:6px 12px;border-radius:16px;font-size:.7rem;font-weight:600;border:1px solid rgba(255,255,255,.1);
+background:rgba(30,27,75,.5);color:#94a3b8;cursor:pointer;white-space:nowrap;
+transition:all .15s;-webkit-tap-highlight-color:transparent;user-select:none
+}
+.cat-btn.on{background:rgba(99,102,241,.25);border-color:rgba(129,140,248,.5);color:#c4b5fd}
+.sort-bar{display:flex;gap:6px}
+.sort-btn{
+padding:6px 14px;border-radius:16px;font-size:.68rem;font-weight:600;border:1px solid rgba(255,255,255,.08);
+background:rgba(30,27,75,.35);color:#64748b;cursor:pointer;
+transition:all .15s;-webkit-tap-highlight-color:transparent;user-select:none
+}
+.sort-btn.on{background:rgba(16,185,129,.18);border-color:rgba(52,211,153,.4);color:#6ee7b7}
+.gamelist{padding:0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:7px}
+.gcard{
+background:rgba(30,27,75,.5);border:1px solid rgba(255,255,255,.06);border-radius:12px;
+padding:11px 13px;display:flex;flex-direction:column;gap:5px;transition:border-color .15s
+}
+.gcard:active{border-color:rgba(255,255,255,.15)}
+.gcard .gn{font-size:.84rem;font-weight:600;color:#f1f5f9;line-height:1.35;word-break:break-all}
+.gcard .gm{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mt{font-size:.65rem;padding:2px 7px;border-radius:5px;font-weight:600}
+.mt-disk{background:rgba(99,102,241,.18);color:#a5b4fc}
+.mt-rom{background:rgba(16,185,129,.14);color:#6ee7b7}
+.mt-size{background:rgba(245,158,11,.14);color:#fbbf24}
+.mt-dup{background:rgba(239,68,68,.18);color:#f87171;font-size:.62rem}
+.mt-cat{background:rgba(139,92,246,.14);color:#c4b5fd;font-size:.6rem}
+.empty{text-align:center;padding:40px 20px;color:#475569;font-size:.85rem}
+.empty .big{font-size:2rem;display:block;margin-bottom:8px}
+@media(max-width:360px){.gamelist{grid-template-columns:1fr}.header h1{font-size:1.15rem}}
+@media(min-width:600px){.stats{grid-template-columns:repeat(6,1fr)}}
+.footer{text-align:center;padding:16px;color:#334155;font-size:.65rem}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Switch ROM 游戏库</h1>
+  <div class="sub" id="headerSub">加载中...</div>
+</div>
+
+<div class="stats">
+  <div class="stat-card"><div class="sv" id="statTotal">503</div><div class="sl">游戏总数</div></div>
+  <div class="stat-card"><div class="sv" id="statSize">2981 GB</div><div class="sl">总容量</div></div>
+  <div class="stat-card"><div class="sv" id="statRom">1991</div><div class="sl">ROM 总数</div></div>
+  <div class="stat-card"><div class="sv" id="statCat">18</div><div class="sl">分类数</div></div>
+  <div class="stat-card hl"><div class="sv" id="statDup">14</div><div class="sl">跨盘重复</div></div>
+  <div class="stat-card"><div class="sv" id="statDisk">4</div><div class="sl">存储盘</div></div>
+</div>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="search-icon">&#x1F50D;</span>
+    <input type="search" id="searchInput" placeholder="搜索游戏名称..." autocomplete="off">
+  </div>
+  <div class="cat-bar" id="catBar"></div>
+  <div class="sort-bar">
+    <button class="sort-btn on" id="sortName">按名称</button>
+    <button class="sort-btn" id="sortSize">按大小</button>
+    <button class="sort-btn" id="sortRom">按ROM数</button>
+  </div>
+</div>
+
+<div class="gamelist" id="gameList">
+<div class="gcard" data-idx="0" data-cat="其他" data-name="gylt" data-size="3.35" data-rom="2">
+<div class="gn">GYLT</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="1" data-cat="其他" data-name="sky光·遇" data-size="2.57" data-rom="2">
+<div class="gn">Sky光·遇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="2" data-cat="其他" data-name="tinfoil" data-size="0.02" data-rom="1">
+<div class="gn">Tinfoil</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.02 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="3" data-cat="其他" data-name="youtube" data-size="0.09" data-rom="1">
+<div class="gn">YouTube</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="4" data-cat="其他" data-name="丁丁历险记 法老的雪茄" data-size="5.92" data-rom="4">
+<div class="gn">丁丁历险记 法老的雪茄</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">5.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="5" data-cat="其他" data-name="七度荒域 混沌之树" data-size="3.13" data-rom="2">
+<div class="gn">七度荒域 混沌之树</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.13 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="6" data-cat="其他" data-name="三相之力" data-size="4.65" data-rom="3">
+<div class="gn">三相之力</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">4.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="7" data-cat="其他" data-name="不公平狂暴 骑士陨落" data-size="0.35" data-rom="1">
+<div class="gn">不公平狂暴 骑士陨落</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="8" data-cat="其他" data-name="不死之神" data-size="2.77" data-rom="2">
+<div class="gn">不死之神</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="9" data-cat="其他" data-name="不死军团2 大墓地" data-size="1.31" data-rom="3">
+<div class="gn">不死军团2 大墓地</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="10" data-cat="其他" data-name="世界游戏51大全" data-size="2.45" data-rom="2">
+<div class="gn">世界游戏51大全</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="11" data-cat="其他" data-name="东京都市谜案特搜事件簿" data-size="9.33" data-rom="4">
+<div class="gn">东京都市谜案特搜事件簿</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">9.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="12" data-cat="其他" data-name="中国式家长" data-size="0.91" data-rom="1">
+<div class="gn">中国式家长</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="13" data-cat="其他" data-name="乌鸦 重制版" data-size="6.65" data-rom="1">
+<div class="gn">乌鸦 重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="14" data-cat="其他" data-name="云端掠影" data-size="2.83" data-rom="3">
+<div class="gn">云端掠影</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.83 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="15" data-cat="其他" data-name="云端花园" data-size="0.68" data-rom="2">
+<div class="gn">云端花园</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="16" data-cat="其他" data-name="人中之龙 极" data-size="22.94" data-rom="2">
+<div class="gn">人中之龙 极</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">22.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="17" data-cat="其他" data-name="人类：一败涂地" data-size="2.19" data-rom="4">
+<div class="gn">人类：一败涂地</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">2.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="18" data-cat="其他" data-name="伊多拉" data-size="12.99" data-rom="2">
+<div class="gn">伊多拉</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.99 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="19" data-cat="其他" data-name="佣兵之焰：黎明的双龙" data-size="0.59" data-rom="2">
+<div class="gn">佣兵之焰：黎明的双龙</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.59 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="20" data-cat="其他" data-name="佣兵之翼：虚假的凤凰" data-size="0.25" data-rom="1">
+<div class="gn">佣兵之翼：虚假的凤凰</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.25 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="21" data-cat="其他" data-name="佣兵传奇 编年史" data-size="0.24" data-rom="1">
+<div class="gn">佣兵传奇 编年史</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="22" data-cat="其他" data-name="先知" data-size="1.25" data-rom="2">
+<div class="gn">先知</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.25 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="23" data-cat="其他" data-name="克苏鲁异闻录中文版" data-size="2.35" data-rom="1">
+<div class="gn">克苏鲁异闻录中文版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="24" data-cat="其他" data-name="兔兔秘密花园2" data-size="4.24" data-rom="1">
+<div class="gn">兔兔秘密花园2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="25" data-cat="其他" data-name="兰岛物语 少女的约定 复刻版" data-size="2.36" data-rom="1">
+<div class="gn">兰岛物语 少女的约定 复刻版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.36 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="26" data-cat="其他" data-name="内裤派对" data-size="1.68" data-rom="1">
+<div class="gn">内裤派对</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="27" data-cat="其他" data-name="刀型" data-size="0.81" data-rom="2">
+<div class="gn">刀型</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.81 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="28" data-cat="其他" data-name="刀锋跳跃者" data-size="1.02" data-rom="1">
+<div class="gn">刀锋跳跃者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.02 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="29" data-cat="其他" data-name="分离的温度" data-size="0.59" data-rom="1">
+<div class="gn">分离的温度</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.59 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="30" data-cat="其他" data-name="切尔诺贝利 完整版" data-size="12.89" data-rom="2">
+<div class="gn">切尔诺贝利 完整版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.89 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="31" data-cat="其他" data-name="刚巴尔特编年史：银白钢铁" data-size="2.07" data-rom="8">
+<div class="gn">刚巴尔特编年史：银白钢铁</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">2.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="32" data-cat="其他" data-name="创尸纪" data-size="3.38" data-rom="6">
+<div class="gn">创尸纪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">3.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="33" data-cat="其他" data-name="刺客信条3 重制版" data-size="18.32" data-rom="3">
+<div class="gn">刺客信条3 重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">18.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="34" data-cat="其他" data-name="前进吧！奇诺比奥队长" data-size="3.49" data-rom="2">
+<div class="gn">前进吧！奇诺比奥队长</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="35" data-cat="其他" data-name="勇敢的哈克." data-size="0.77" data-rom="2">
+<div class="gn">勇敢的哈克.</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="36" data-cat="其他" data-name="勇者大陆三部曲" data-size="0.36" data-rom="1">
+<div class="gn">勇者大陆三部曲</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.36 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="37" data-cat="其他" data-name="千变的迷宫 风来的希炼6 蛇蜷岛探险谭" data-size="3.65" data-rom="3">
+<div class="gn">千变的迷宫 风来的希炼6 蛇蜷岛探险谭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="38" data-cat="其他" data-name="千恋" data-size="3.75" data-rom="2">
+<div class="gn">千恋</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.75 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="39" data-cat="其他" data-name="卡比的美食节" data-size="1.19" data-rom="1">
+<div class="gn">卡比的美食节</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="40" data-cat="其他" data-name="卡车司机" data-size="3.04" data-rom="15">
+<div class="gn">卡车司机</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">15 ROM</span>
+<span class="mt mt-size">3.04 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="41" data-cat="其他" data-name="又一个僵尸塔防" data-size="0.28" data-rom="1">
+<div class="gn">又一个僵尸塔防</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.28 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="42" data-cat="其他" data-name="双雄编年史：天照之怒" data-size="0.88" data-rom="2">
+<div class="gn">双雄编年史：天照之怒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="43" data-cat="其他" data-name="合战忍者村" data-size="0.23" data-rom="2">
+<div class="gn">合战忍者村</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="44" data-cat="其他" data-name="吉拉夫与安妮卡" data-size="2.04" data-rom="1">
+<div class="gn">吉拉夫与安妮卡</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.04 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="45" data-cat="其他" data-name="吉米克2" data-size="1.92" data-rom="2">
+<div class="gn">吉米克2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="46" data-cat="其他" data-name="名利游戏" data-size="4.42" data-rom="2">
+<div class="gn">名利游戏</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="47" data-cat="其他" data-name="后末日侠盗" data-size="1.89" data-rom="1">
+<div class="gn">后末日侠盗</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.89 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="48" data-cat="其他" data-name="君主" data-size="0.93" data-rom="2">
+<div class="gn">君主</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="49" data-cat="其他" data-name="嘎吱作响" data-size="5.94" data-rom="2">
+<div class="gn">嘎吱作响</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="50" data-cat="其他" data-name="囚禁" data-size="1.45" data-rom="2">
+<div class="gn">囚禁</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="51" data-cat="其他" data-name="因迈斯乐园" data-size="2.32" data-rom="2">
+<div class="gn">因迈斯乐园</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="52" data-cat="其他" data-name="国王的恩赐2" data-size="14.02" data-rom="9">
+<div class="gn">国王的恩赐2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">9 ROM</span>
+<span class="mt mt-size">14.02 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="53" data-cat="其他" data-name="圣兽之王" data-size="5.31" data-rom="5">
+<div class="gn">圣兽之王</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">5.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="54" data-cat="其他" data-name="圣塔战记港版中文" data-size="3.88" data-rom="20">
+<div class="gn">圣塔战记港版中文</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">20 ROM</span>
+<span class="mt mt-size">3.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="55" data-cat="其他" data-name="圣女战旗" data-size="2.63" data-rom="4">
+<div class="gn">圣女战旗</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">2.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="56" data-cat="其他" data-name="坡道跳车" data-size="0.58" data-rom="1">
+<div class="gn">坡道跳车</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="57" data-cat="其他" data-name="墨境" data-size="2.07" data-rom="1">
+<div class="gn">墨境</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="58" data-cat="其他" data-name="复活同盟 重制版" data-size="5.2" data-rom="2">
+<div class="gn">复活同盟 重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.20 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="59" data-cat="其他" data-name="夏娃战记" data-size="0.56" data-rom="2">
+<div class="gn">夏娃战记</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.56 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="60" data-cat="其他" data-name="夏洛克·福尔摩斯 罪与罚" data-size="8.23" data-rom="1">
+<div class="gn">夏洛克·福尔摩斯 罪与罚</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">8.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="61" data-cat="其他" data-name="夏洛克福尔摩斯的遗嘱" data-size="5.13" data-rom="1">
+<div class="gn">夏洛克福尔摩斯的遗嘱</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.13 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="62" data-cat="其他" data-name="大凤羽空和刻之剑" data-size="0.67" data-rom="5">
+<div class="gn">大凤羽空和刻之剑</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">0.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="63" data-cat="其他" data-name="大江户物语." data-size="0.23" data-rom="2">
+<div class="gn">大江户物语.</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="64" data-cat="其他" data-name="大江湖之苍龙与白鸟" data-size="1.29" data-rom="3">
+<div class="gn">大江湖之苍龙与白鸟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="65" data-cat="其他" data-name="天使帝国4" data-size="2.76" data-rom="2">
+<div class="gn">天使帝国4</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="66" data-cat="其他" data-name="天台狂怒" data-size="0.33" data-rom="1">
+<div class="gn">天台狂怒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="67" data-cat="其他" data-name="天命与厄运" data-size="0.5" data-rom="1">
+<div class="gn">天命与厄运</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.50 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="68" data-cat="其他" data-name="天穗之咲稻姬" data-size="6.37" data-rom="1">
+<div class="gn">天穗之咲稻姬</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.37 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="69" data-cat="其他" data-name="失乐园" data-size="5.98" data-rom="1">
+<div class="gn">失乐园</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.98 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="70" data-cat="其他" data-name="奇妙探险队" data-size="0.46" data-rom="1">
+<div class="gn">奇妙探险队</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="71" data-cat="其他" data-name="女神驾到：夏日甜心" data-size="12.54" data-rom="2">
+<div class="gn">女神驾到：夏日甜心</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.54 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="72" data-cat="其他" data-name="女鬼桥 开魂路" data-size="1.88" data-rom="2">
+<div class="gn">女鬼桥 开魂路</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="73" data-cat="其他" data-name="妖精剑士" data-size="0.68" data-rom="1">
+<div class="gn">妖精剑士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="74" data-cat="其他" data-name="孤胆佣兵" data-size="2.9" data-rom="2">
+<div class="gn">孤胆佣兵</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.90 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="75" data-cat="其他" data-name="完蛋！我被美女包围了！2" data-size="9.0" data-rom="2">
+<div class="gn">完蛋！我被美女包围了！2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">9.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="76" data-cat="其他" data-name="宿命残响" data-size="1.23" data-rom="3">
+<div class="gn">宿命残响</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="77" data-cat="其他" data-name="将军对决" data-size="0.45" data-rom="2">
+<div class="gn">将军对决</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="78" data-cat="其他" data-name="小小诺亚 乐园的后继者" data-size="2.1" data-rom="4">
+<div class="gn">小小诺亚 乐园的后继者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">2.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="79" data-cat="其他" data-name="小骨：英雄杀手" data-size="3.67" data-rom="3">
+<div class="gn">小骨：英雄杀手</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="80" data-cat="其他" data-name="少林九武猴" data-size="4.05" data-rom="1">
+<div class="gn">少林九武猴</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="81" data-cat="其他" data-name="尖塔爆破" data-size="0.7" data-rom="1">
+<div class="gn">尖塔爆破</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.70 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="82" data-cat="其他" data-name="尤卡莱莉与无妄巢穴" data-size="5.19" data-rom="3">
+<div class="gn">尤卡莱莉与无妄巢穴</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">5.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="83" data-cat="其他" data-name="崛起力量 添命人" data-size="3.58" data-rom="2">
+<div class="gn">崛起力量 添命人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="84" data-cat="其他" data-name="巡警" data-size="0.6" data-rom="1">
+<div class="gn">巡警</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.60 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="85" data-cat="其他" data-name="工人物語：新同盟" data-size="7.34" data-rom="2">
+<div class="gn">工人物語：新同盟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">7.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="86" data-cat="其他" data-name="希望之星" data-size="8.24" data-rom="6">
+<div class="gn">希望之星</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">8.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="87" data-cat="其他" data-name="帕斯卡契约 终极版" data-size="7.59" data-rom="2">
+<div class="gn">帕斯卡契约 终极版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">7.59 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="88" data-cat="其他" data-name="幸存者的黎明2" data-size="0.37" data-rom="1">
+<div class="gn">幸存者的黎明2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.37 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="89" data-cat="其他" data-name="幻灵降世录 女巫的面纱" data-size="5.08" data-rom="3">
+<div class="gn">幻灵降世录 女巫的面纱</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">5.08 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="90" data-cat="其他" data-name="幽林怪谈" data-size="0.73" data-rom="1">
+<div class="gn">幽林怪谈</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.73 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="91" data-cat="其他" data-name="废地行动" data-size="0.38" data-rom="2">
+<div class="gn">废地行动</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="92" data-cat="其他" data-name="廖添丁：绝代凶贼之末日" data-size="2.44" data-rom="2">
+<div class="gn">廖添丁：绝代凶贼之末日</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="93" data-cat="其他" data-name="弗林：深红之子" data-size="0.21" data-rom="2">
+<div class="gn">弗林：深红之子</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.21 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="94" data-cat="其他" data-name="彼处水如酒" data-size="3.72" data-rom="1">
+<div class="gn">彼处水如酒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.72 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="95" data-cat="其他" data-name="往室" data-size="1.8" data-rom="2">
+<div class="gn">往室</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.80 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="96" data-cat="其他" data-name="德罗瓦——被遗忘的亲属" data-size="5.88" data-rom="3">
+<div class="gn">德罗瓦——被遗忘的亲属</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">5.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="97" data-cat="其他" data-name="心之城堡 重述版" data-size="3.45" data-rom="2">
+<div class="gn">心之城堡 重述版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="98" data-cat="其他" data-name="忍者外传 怒之羁绊" data-size="2.41" data-rom="2">
+<div class="gn">忍者外传 怒之羁绊</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.41 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="99" data-cat="其他" data-name="忍者封魔传" data-size="0.34" data-rom="2">
+<div class="gn">忍者封魔传</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="100" data-cat="其他" data-name="怦然心动的她们" data-size="7.4" data-rom="1">
+<div class="gn">怦然心动的她们</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.40 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="101" data-cat="其他" data-name="恋人之吻" data-size="15.95" data-rom="3">
+<div class="gn">恋人之吻</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">15.95 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="102" data-cat="其他" data-name="恶棍水域" data-size="2.09" data-rom="2">
+<div class="gn">恶棍水域</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="103" data-cat="其他" data-name="恶棍英雄" data-size="1.78" data-rom="3">
+<div class="gn">恶棍英雄</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.78 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="104" data-cat="其他" data-name="惊悚故事 3 英格莉忏悔录" data-size="0.82" data-rom="1">
+<div class="gn">惊悚故事 3 英格莉忏悔录</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.82 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="105" data-cat="其他" data-name="我们的王国 蚀时果实与远古魔物" data-size="0.58" data-rom="2">
+<div class="gn">我们的王国 蚀时果实与远古魔物</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="106" data-cat="其他" data-name="我是国王与勇者" data-size="0.19" data-rom="3">
+<div class="gn">我是国王与勇者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="107" data-cat="其他" data-name="戮兽之蚀" data-size="3.53" data-rom="1">
+<div class="gn">戮兽之蚀</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.53 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="108" data-cat="其他" data-name="打击姐妹" data-size="0.15" data-rom="1">
+<div class="gn">打击姐妹</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.15 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="109" data-cat="其他" data-name="拉力赛艺术" data-size="5.36" data-rom="3">
+<div class="gn">拉力赛艺术</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">5.36 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="110" data-cat="其他" data-name="拉娜之星2" data-size="7.95" data-rom="1">
+<div class="gn">拉娜之星2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.95 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="111" data-cat="其他" data-name="拉德罗杰斯 激进版" data-size="4.25" data-rom="1">
+<div class="gn">拉德罗杰斯 激进版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.25 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="112" data-cat="其他" data-name="捡爱" data-size="0.26" data-rom="2">
+<div class="gn">捡爱</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.26 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="113" data-cat="其他" data-name="探灵直播" data-size="0.57" data-rom="2">
+<div class="gn">探灵直播</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="114" data-cat="其他" data-name="搏击长空：劫后余生" data-size="2.44" data-rom="1">
+<div class="gn">搏击长空：劫后余生</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="115" data-cat="其他" data-name="摧毁" data-size="2.46" data-rom="10">
+<div class="gn">摧毁</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, J</span>
+<span class="mt mt-rom">10 ROM</span>
+<span class="mt mt-size">2.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="116" data-cat="其他" data-name="救赎收割者" data-size="8.0" data-rom="3">
+<div class="gn">救赎收割者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">8.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="117" data-cat="其他" data-name="救赎者" data-size="3.21" data-rom="1">
+<div class="gn">救赎者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.21 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="118" data-cat="其他" data-name="整蛊邻居 归来" data-size="3.03" data-rom="1">
+<div class="gn">整蛊邻居 归来</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.03 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="119" data-cat="其他" data-name="斩妖行" data-size="2.87" data-rom="1">
+<div class="gn">斩妖行</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="120" data-cat="其他" data-name="斩斩斩" data-size="1.06" data-rom="1">
+<div class="gn">斩斩斩</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="121" data-cat="其他" data-name="断线" data-size="4.12" data-rom="2">
+<div class="gn">断线</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.12 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="122" data-cat="其他" data-name="旁观者 完全版" data-size="2.11" data-rom="2">
+<div class="gn">旁观者 完全版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="123" data-cat="其他" data-name="旁观者2" data-size="2.06" data-rom="2">
+<div class="gn">旁观者2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="124" data-cat="其他" data-name="日本神话大战" data-size="5.92" data-rom="1">
+<div class="gn">日本神话大战</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="125" data-cat="其他" data-name="日本铁道路线！" data-size="7.35" data-rom="1">
+<div class="gn">日本铁道路线！</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="126" data-cat="其他" data-name="时灵 星辰愚者" data-size="2.1" data-rom="3">
+<div class="gn">时灵 星辰愚者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="127" data-cat="其他" data-name="时空勇士" data-size="7.44" data-rom="1">
+<div class="gn">时空勇士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="128" data-cat="其他" data-name="昏迷：切割" data-size="1.09" data-rom="1">
+<div class="gn">昏迷：切割</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="129" data-cat="其他" data-name="星之海" data-size="6.06" data-rom="3">
+<div class="gn">星之海</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">6.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="130" data-cat="其他" data-name="星穹遗迹" data-size="2.02" data-rom="4">
+<div class="gn">星穹遗迹</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">2.02 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="131" data-cat="其他" data-name="春逝百年抄" data-size="18.63" data-rom="4">
+<div class="gn">春逝百年抄</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">18.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="132" data-cat="其他" data-name="暗黑史诗 重制版" data-size="1.32" data-rom="2">
+<div class="gn">暗黑史诗 重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="133" data-cat="其他" data-name="暴徒猎手" data-size="1.14" data-rom="2">
+<div class="gn">暴徒猎手</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.14 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="134" data-cat="其他" data-name="曼岛" data-size="11.33" data-rom="1">
+<div class="gn">曼岛</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">11.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="135" data-cat="其他" data-name="最后一击" data-size="1.13" data-rom="2">
+<div class="gn">最后一击</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.13 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="136" data-cat="其他" data-name="最后一站" data-size="5.47" data-rom="2">
+<div class="gn">最后一站</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.47 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="137" data-cat="其他" data-name="最后的咒语" data-size="3.09" data-rom="3">
+<div class="gn">最后的咒语</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="138" data-cat="其他" data-name="月痕" data-size="1.1" data-rom="3">
+<div class="gn">月痕</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="139" data-cat="其他" data-name="月风魔传：不朽之月" data-size="3.74" data-rom="3">
+<div class="gn">月风魔传：不朽之月</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.74 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="140" data-cat="其他" data-name="末日准备狂" data-size="1.29" data-rom="2">
+<div class="gn">末日准备狂</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="141" data-cat="其他" data-name="末日方舟" data-size="1.11" data-rom="2">
+<div class="gn">末日方舟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="142" data-cat="其他" data-name="杀手 赦免" data-size="14.46" data-rom="1">
+<div class="gn">杀手 赦免</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">14.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="143" data-cat="其他" data-name="杀手派对2" data-size="5.01" data-rom="2">
+<div class="gn">杀手派对2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.01 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="144" data-cat="其他" data-name="杀死乌鸦" data-size="0.43" data-rom="1">
+<div class="gn">杀死乌鸦</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="145" data-cat="其他" data-name="杜罗斯" data-size="3.92" data-rom="4">
+<div class="gn">杜罗斯</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">3.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="146" data-cat="其他" data-name="来切我鸭" data-size="0.23" data-rom="4">
+<div class="gn">来切我鸭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">0.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="147" data-cat="其他" data-name="林戈的收集" data-size="0.42" data-rom="1">
+<div class="gn">林戈的收集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="148" data-cat="其他" data-name="查迪什的奇幻之旅查迪什的奇幻之旅" data-size="3.08" data-rom="1">
+<div class="gn">查迪什的奇幻之旅查迪什的奇幻之旅</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.08 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="149" data-cat="其他" data-name="核爆" data-size="20.0" data-rom="10">
+<div class="gn">核爆</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">10 ROM</span>
+<span class="mt mt-size">20.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="150" data-cat="其他" data-name="桥" data-size="0.17" data-rom="1">
+<div class="gn">桥</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.17 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="151" data-cat="其他" data-name="桥梁建筑师：行尸走肉" data-size="0.37" data-rom="2">
+<div class="gn">桥梁建筑师：行尸走肉</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.37 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="152" data-cat="其他" data-name="棋弈无限 中国象棋" data-size="1.01" data-rom="1">
+<div class="gn">棋弈无限 中国象棋</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.01 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="153" data-cat="其他" data-name="森灵之心" data-size="1.91" data-rom="2">
+<div class="gn">森灵之心</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="154" data-cat="其他" data-name="死亡之门" data-size="2.71" data-rom="2">
+<div class="gn">死亡之门</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.71 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="155" data-cat="其他" data-name="死亡效应2" data-size="2.9" data-rom="1">
+<div class="gn">死亡效应2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.90 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="156" data-cat="其他" data-name="死亡面具 雪凤山杀人剧场" data-size="0.92" data-rom="1">
+<div class="gn">死亡面具 雪凤山杀人剧场</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="157" data-cat="其他" data-name="死雨，新" data-size="0.18" data-rom="1">
+<div class="gn">死雨，新</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.18 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="158" data-cat="其他" data-name="母胎单身" data-size="11.55" data-rom="2">
+<div class="gn">母胎单身</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">11.55 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="159" data-cat="其他" data-name="毒枭：卡特尔崛起" data-size="8.68" data-rom="2">
+<div class="gn">毒枭：卡特尔崛起</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">8.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="160" data-cat="其他" data-name="永久与神树的祈愿者" data-size="5.0" data-rom="4">
+<div class="gn">永久与神树的祈愿者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">5.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="161" data-cat="其他" data-name="永远消失的幻想乡" data-size="1.55" data-rom="3">
+<div class="gn">永远消失的幻想乡</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.55 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="162" data-cat="其他" data-name="沉没之城" data-size="8.67" data-rom="7">
+<div class="gn">沉没之城</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">8.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="163" data-cat="其他" data-name="沙尘与霓虹" data-size="0.66" data-rom="2">
+<div class="gn">沙尘与霓虹</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="164" data-cat="其他" data-name="泰拉往事" data-size="1.43" data-rom="6">
+<div class="gn">泰拉往事</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">1.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="165" data-cat="其他" data-name="流浪" data-size="0.23" data-rom="2">
+<div class="gn">流浪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="166" data-cat="其他" data-name="海之号角2：失落王国骑士" data-size="5.07" data-rom="2">
+<div class="gn">海之号角2：失落王国骑士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="167" data-cat="其他" data-name="消逝的光芒 白金版" data-size="17.84" data-rom="3">
+<div class="gn">消逝的光芒 白金版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">17.84 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="168" data-cat="其他" data-name="淡夜未央2：消失的信号" data-size="6.93" data-rom="3">
+<div class="gn">淡夜未央2：消失的信号</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">6.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="169" data-cat="其他" data-name="深渊之印" data-size="1.95" data-rom="1">
+<div class="gn">深渊之印</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.95 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="170" data-cat="其他" data-name="深渊狂猎" data-size="0.69" data-rom="1">
+<div class="gn">深渊狂猎</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.69 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="171" data-cat="其他" data-name="深渊矿坑" data-size="1.0" data-rom="1">
+<div class="gn">深渊矿坑</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="172" data-cat="其他" data-name="混乱末世" data-size="3.66" data-rom="3">
+<div class="gn">混乱末世</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="173" data-cat="其他" data-name="渎神" data-size="7.1" data-rom="1">
+<div class="gn">渎神</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="174" data-cat="其他" data-name="渎神2" data-size="3.0" data-rom="3">
+<div class="gn">渎神2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="175" data-cat="其他" data-name="漫漫长路 沙巫之旅" data-size="1.65" data-rom="2">
+<div class="gn">漫漫长路 沙巫之旅</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="176" data-cat="其他" data-name="潜水员戴夫港版中文" data-size="8.65" data-rom="9">
+<div class="gn">潜水员戴夫港版中文</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">9 ROM</span>
+<span class="mt mt-size">8.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="177" data-cat="其他" data-name="灰烬" data-size="4.93" data-rom="1">
+<div class="gn">灰烬</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="178" data-cat="其他" data-name="灵异视界整合版" data-size="0.87" data-rom="1">
+<div class="gn">灵异视界整合版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="179" data-cat="其他" data-name="灵魂的艾瑞特" data-size="0.42" data-rom="1">
+<div class="gn">灵魂的艾瑞特</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="180" data-cat="其他" data-name="炸掉它" data-size="0.46" data-rom="1">
+<div class="gn">炸掉它</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="181" data-cat="其他" data-name="烈焰同盟" data-size="1.9" data-rom="1">
+<div class="gn">烈焰同盟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.90 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="182" data-cat="其他" data-name="熙春之刃" data-size="0.87" data-rom="2">
+<div class="gn">熙春之刃</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="183" data-cat="其他" data-name="爆钻小英雄：钻头乐园" data-size="1.29" data-rom="2">
+<div class="gn">爆钻小英雄：钻头乐园</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="184" data-cat="其他" data-name="爱之匙3 汉化版" data-size="0.66" data-rom="1">
+<div class="gn">爱之匙3 汉化版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="185" data-cat="冒险" data-name="路易吉洋馆2 HD" data-size="3.72" data-rom="1">
+<div class="gn">路易吉洋馆2 HD</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.72 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="186" data-cat="角色扮演RPG" data-name="火焰纹章 风花雪月" data-size="12.59" data-rom="1">
+<div class="gn">火焰纹章 风花雪月</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">12.59 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="187" data-cat="体育" data-name="马里奥激战前锋" data-size="4.62" data-rom="2">
+<div class="gn">马里奥激战前锋</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.62 GB</span>
+<span class="mt mt-cat cat-label" data-catname="体育">体育</span>
+
+</div></div>
+<div class="gcard" data-idx="188" data-cat="其他" data-name="狂野之心" data-size="4.09" data-rom="2">
+<div class="gn">狂野之心</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="189" data-cat="其他" data-name="猩红之塔" data-size="1.54" data-rom="2">
+<div class="gn">猩红之塔</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.54 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="190" data-cat="其他" data-name="猫娘乐园4部曲" data-size="9.76" data-rom="8">
+<div class="gn">猫娘乐园4部曲</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">9.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="191" data-cat="其他" data-name="理智边缘" data-size="1.44" data-rom="4">
+<div class="gn">理智边缘</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">1.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="192" data-cat="其他" data-name="瓦尔法瑞斯" data-size="0.97" data-rom="1">
+<div class="gn">瓦尔法瑞斯</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="193" data-cat="其他" data-name="男孩与鹿" data-size="3.34" data-rom="2">
+<div class="gn">男孩与鹿</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="194" data-cat="其他" data-name="疯狂之石" data-size="1.82" data-rom="4">
+<div class="gn">疯狂之石</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">1.82 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="195" data-cat="其他" data-name="病态 愤怒之王" data-size="3.08" data-rom="2">
+<div class="gn">病态 愤怒之王</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.08 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="196" data-cat="其他" data-name="皇牌空战7 未知空域" data-size="14.88" data-rom="14">
+<div class="gn">皇牌空战7 未知空域</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">14 ROM</span>
+<span class="mt mt-size">14.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="197" data-cat="其他" data-name="盟军敢死队3 高清重制版" data-size="3.36" data-rom="1">
+<div class="gn">盟军敢死队3 高清重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.36 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="198" data-cat="其他" data-name="破碎之路" data-size="3.85" data-rom="2">
+<div class="gn">破碎之路</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.85 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="199" data-cat="其他" data-name="破败王者：英雄联盟传奇" data-size="10.3" data-rom="1">
+<div class="gn">破败王者：英雄联盟传奇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">10.30 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="200" data-cat="其他" data-name="破门而入 行动小队" data-size="0.1" data-rom="2">
+<div class="gn">破门而入 行动小队</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="201" data-cat="其他" data-name="神之亵渎2" data-size="4.2" data-rom="4">
+<div class="gn">神之亵渎2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">4.20 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="202" data-cat="其他" data-name="神奏三国诗" data-size="0.38" data-rom="3">
+<div class="gn">神奏三国诗</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="203" data-cat="其他" data-name="神狱塔 断罪玛丽" data-size="8.51" data-rom="2">
+<div class="gn">神狱塔 断罪玛丽</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">8.51 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="204" data-cat="其他" data-name="禁忌试炼" data-size="8.68" data-rom="2">
+<div class="gn">禁忌试炼</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">8.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="205" data-cat="其他" data-name="禁止过分投入2：夏日大排档" data-size="6.56" data-rom="1">
+<div class="gn">禁止过分投入2：夏日大排档</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.56 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="206" data-cat="其他" data-name="福夏洛克尔摩斯 觉醒" data-size="6.03" data-rom="4">
+<div class="gn">福夏洛克尔摩斯 觉醒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">6.03 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="207" data-cat="其他" data-name="科纳风暴2 薄雾" data-size="8.49" data-rom="3">
+<div class="gn">科纳风暴2 薄雾</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">8.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="208" data-cat="其他" data-name="秘馆疑踪" data-size="0.78" data-rom="1">
+<div class="gn">秘馆疑踪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.78 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="209" data-cat="其他" data-name="移探救境" data-size="3.07" data-rom="1">
+<div class="gn">移探救境</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="210" data-cat="其他" data-name="童话森林" data-size="9.74" data-rom="2">
+<div class="gn">童话森林</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">9.74 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="211" data-cat="其他" data-name="精灵剑士" data-size="7.31" data-rom="1">
+<div class="gn">精灵剑士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="212" data-cat="其他" data-name="红色派系：游击战 重置版" data-size="13.82" data-rom="1">
+<div class="gn">红色派系：游击战 重置版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">13.82 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="213" data-cat="其他" data-name="红色的炼金术士和白色的守护者" data-size="6.8" data-rom="7">
+<div class="gn">红色的炼金术士和白色的守护者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">6.80 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="214" data-cat="其他" data-name="终焉之玛格诺利亚 雾中之花" data-size="3.63" data-rom="2">
+<div class="gn">终焉之玛格诺利亚 雾中之花</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="215" data-cat="其他" data-name="终焉之莉莉：骑士寂夜" data-size="2.93" data-rom="3">
+<div class="gn">终焉之莉莉：骑士寂夜</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="216" data-cat="其他" data-name="绘图方块" data-size="0.17" data-rom="1">
+<div class="gn">绘图方块</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.17 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="217" data-cat="其他" data-name="绝影战士" data-size="3.46" data-rom="1">
+<div class="gn">绝影战士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="218" data-cat="其他" data-name="罪恶帝国" data-size="10.29" data-rom="1">
+<div class="gn">罪恶帝国</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">10.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="219" data-cat="其他" data-name="美丽荒境" data-size="13.26" data-rom="3">
+<div class="gn">美丽荒境</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">13.26 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="220" data-cat="其他" data-name="美国逃犯" data-size="1.58" data-rom="2">
+<div class="gn">美国逃犯</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="221" data-cat="其他" data-name="美女请别影响我学习" data-size="5.7" data-rom="1">
+<div class="gn">美女请别影响我学习</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.70 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="222" data-cat="其他" data-name="美女请别影响我成仙" data-size="14.32" data-rom="2">
+<div class="gn">美女请别影响我成仙</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">14.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="223" data-cat="其他" data-name="美德传奇" data-size="10.58" data-rom="11">
+<div class="gn">美德传奇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">11 ROM</span>
+<span class="mt mt-size">10.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="224" data-cat="其他" data-name="脑科学专家 川岛隆太博士监修 大人的" data-size="0.32" data-rom="2">
+<div class="gn">脑科学专家 川岛隆太博士监修 大人的</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="225" data-cat="其他" data-name="致命区域" data-size="1.16" data-rom="1">
+<div class="gn">致命区域</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.16 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="226" data-cat="其他" data-name="致命躯壳 完全版" data-size="5.18" data-rom="2">
+<div class="gn">致命躯壳 完全版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.18 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="227" data-cat="其他" data-name="艾维雅之泪" data-size="6.09" data-rom="1">
+<div class="gn">艾维雅之泪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="228" data-cat="其他" data-name="花园之间" data-size="1.69" data-rom="1">
+<div class="gn">花园之间</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.69 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="229" data-cat="其他" data-name="英灵士魂" data-size="2.2" data-rom="3">
+<div class="gn">英灵士魂</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.20 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="230" data-cat="其他" data-name="英雄傳說 黎之軌跡" data-size="15.55" data-rom="88">
+<div class="gn">英雄傳說 黎之軌跡</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, I</span>
+<span class="mt mt-rom">88 ROM</span>
+<span class="mt mt-size">15.55 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="231" data-cat="其他" data-name="茧中蚕" data-size="0.97" data-rom="2">
+<div class="gn">茧中蚕</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="232" data-cat="其他" data-name="荒神2" data-size="5.94" data-rom="2">
+<div class="gn">荒神2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="233" data-cat="其他" data-name="莱卡 鲜血铸就" data-size="6.7" data-rom="2">
+<div class="gn">莱卡 鲜血铸就</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.70 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="234" data-cat="其他" data-name="蛮之纪" data-size="1.11" data-rom="3">
+<div class="gn">蛮之纪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">1.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="235" data-cat="其他" data-name="血战西部" data-size="2.4" data-rom="2">
+<div class="gn">血战西部</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.40 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="236" data-cat="其他" data-name="被遗忘的我们" data-size="15.88" data-rom="2">
+<div class="gn">被遗忘的我们</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">15.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="237" data-cat="其他" data-name="西瓜游戏" data-size="1.71" data-rom="31">
+<div class="gn">西瓜游戏</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">31 ROM</span>
+<span class="mt mt-size">1.71 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="238" data-cat="其他" data-name="诡秘射手" data-size="1.74" data-rom="2">
+<div class="gn">诡秘射手</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.74 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="239" data-cat="其他" data-name="诺亚之雾" data-size="1.61" data-rom="2">
+<div class="gn">诺亚之雾</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.61 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="240" data-cat="其他" data-name="谋剑为生：兵法" data-size="1.49" data-rom="2">
+<div class="gn">谋剑为生：兵法</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="241" data-cat="其他" data-name="超级忍：反攻的斩击" data-size="6.8" data-rom="1">
+<div class="gn">超级忍：反攻的斩击</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.80 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="242" data-cat="其他" data-name="超级房车赛 汽车运动" data-size="9.41" data-rom="3">
+<div class="gn">超级房车赛 汽车运动</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">9.41 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="243" data-cat="其他" data-name="超越冰宫2" data-size="0.77" data-rom="2">
+<div class="gn">超越冰宫2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="244" data-cat="其他" data-name="返回 单程旅行" data-size="1.43" data-rom="1">
+<div class="gn">返回 单程旅行</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="245" data-cat="其他" data-name="这是我的战争：完整版" data-size="4.04" data-rom="2">
+<div class="gn">这是我的战争：完整版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.04 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="246" data-cat="其他" data-name="进击的巨人2" data-size="20.58" data-rom="1">
+<div class="gn">进击的巨人2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">20.58 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="247" data-cat="其他" data-name="远方：孤帆远航" data-size="0.1" data-rom="1">
+<div class="gn">远方：孤帆远航</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="248" data-cat="其他" data-name="迷雾漩涡" data-size="1.19" data-rom="1">
+<div class="gn">迷雾漩涡</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="249" data-cat="其他" data-name="通灵战士" data-size="3.73" data-rom="2">
+<div class="gn">通灵战士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.73 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="250" data-cat="其他" data-name="遗忘王国的安妮" data-size="4.31" data-rom="1">
+<div class="gn">遗忘王国的安妮</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="251" data-cat="其他" data-name="遗迹：灰烬重生" data-size="9.35" data-rom="8">
+<div class="gn">遗迹：灰烬重生</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">9.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="252" data-cat="其他" data-name="重力回路" data-size="0.47" data-rom="2">
+<div class="gn">重力回路</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.47 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="253" data-cat="其他" data-name="金庸群侠传" data-size="1.5" data-rom="1">
+<div class="gn">金庸群侠传</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.50 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="254" data-cat="其他" data-name="钢铁之躯" data-size="0.76" data-rom="2">
+<div class="gn">钢铁之躯</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="255" data-cat="其他" data-name="铁尾传奇2 冬之须" data-size="2.33" data-rom="6">
+<div class="gn">铁尾传奇2 冬之须</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">2.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="256" data-cat="其他" data-name="铁锤守卫2" data-size="0.78" data-rom="3">
+<div class="gn">铁锤守卫2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.78 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="257" data-cat="其他" data-name="锈苔" data-size="0.67" data-rom="2">
+<div class="gn">锈苔</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="258" data-cat="其他" data-name="长号冠军" data-size="0.79" data-rom="4">
+<div class="gn">长号冠军</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">0.79 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="259" data-cat="其他" data-name="阿加莎·克里斯蒂 - 赫尔克里·波洛：最初的案件" data-size="3.07" data-rom="2">
+<div class="gn">阿加莎·克里斯蒂 - 赫尔克里·波洛：最初的案件</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="260" data-cat="其他" data-name="阿卡姆骑士最终版中文" data-size="26.8" data-rom="1">
+<div class="gn">阿卡姆骑士最终版中文</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">26.80 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="261" data-cat="其他" data-name="阿斯特兄弟" data-size="0.04" data-rom="1">
+<div class="gn">阿斯特兄弟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.04 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="262" data-cat="其他" data-name="阿玛拉王国 惩罚" data-size="15.98" data-rom="4">
+<div class="gn">阿玛拉王国 惩罚</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">15.98 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="263" data-cat="其他" data-name="阿西美女室友竟然" data-size="4.97" data-rom="1">
+<div class="gn">阿西美女室友竟然</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="264" data-cat="其他" data-name="阿西！美女室友竟然2中文" data-size="8.24" data-rom="1">
+<div class="gn">阿西！美女室友竟然2中文</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">8.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="265" data-cat="其他" data-name="陷落封印：仲裁者之印" data-size="5.91" data-rom="7">
+<div class="gn">陷落封印：仲裁者之印</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, I</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">5.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="266" data-cat="其他" data-name="雨纪" data-size="0.71" data-rom="1">
+<div class="gn">雨纪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.71 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="267" data-cat="其他" data-name="雨魂" data-size="1.56" data-rom="2">
+<div class="gn">雨魂</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.56 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="268" data-cat="其他" data-name="霍格沃茨之遗" data-size="17.07" data-rom="7">
+<div class="gn">霍格沃茨之遗</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">17.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="269" data-cat="其他" data-name="非合金装备" data-size="0.57" data-rom="3">
+<div class="gn">非合金装备</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="270" data-cat="其他" data-name="食用系少女" data-size="1.92" data-rom="1">
+<div class="gn">食用系少女</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="271" data-cat="其他" data-name="饿殍 明末千里行" data-size="2.22" data-rom="2">
+<div class="gn">饿殍 明末千里行</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.22 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="272" data-cat="其他" data-name="骷髅复仇者" data-size="0.43" data-rom="1">
+<div class="gn">骷髅复仇者</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="273" data-cat="其他" data-name="高殿战记" data-size="3.3" data-rom="2">
+<div class="gn">高殿战记</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.30 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="274" data-cat="其他" data-name="高达合购 不寐之境：女巫与魔咒" data-size="1.62" data-rom="2">
+<div class="gn">高达合购 不寐之境：女巫与魔咒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.62 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="275" data-cat="其他" data-name="高达合购 日本乡下生活" data-size="0.27" data-rom="2">
+<div class="gn">高达合购 日本乡下生活</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.27 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="276" data-cat="其他" data-name="高达合购 狩夜人" data-size="1.71" data-rom="2">
+<div class="gn">高达合购 狩夜人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.71 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="277" data-cat="其他" data-name="鬼灭" data-size="26.77" data-rom="15">
+<div class="gn">鬼灭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">15 ROM</span>
+<span class="mt mt-size">26.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="278" data-cat="其他" data-name="鬼灭之刃 火之神血风谭2" data-size="12.84" data-rom="1">
+<div class="gn">鬼灭之刃 火之神血风谭2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">12.84 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="279" data-cat="其他" data-name="鬼谷八荒" data-size="1.86" data-rom="2">
+<div class="gn">鬼谷八荒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.86 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="280" data-cat="其他" data-name="魔骑少女" data-size="1.86" data-rom="1">
+<div class="gn">魔骑少女</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.86 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="281" data-cat="其他" data-name="魔骰" data-size="0.56" data-rom="2">
+<div class="gn">魔骰</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.56 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="282" data-cat="其他" data-name="鸦卫奇旅" data-size="8.76" data-rom="20">
+<div class="gn">鸦卫奇旅</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, J</span>
+<span class="mt mt-rom">20 ROM</span>
+<span class="mt mt-size">8.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="283" data-cat="其他" data-name="黄泉之路" data-size="4.24" data-rom="3">
+<div class="gn">黄泉之路</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">4.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="284" data-cat="其他" data-name="黄金之路" data-size="3.28" data-rom="2">
+<div class="gn">黄金之路</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.28 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="285" data-cat="其他" data-name="黑暗中的教堂" data-size="1.43" data-rom="2">
+<div class="gn">黑暗中的教堂</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="286" data-cat="其他" data-name="黑水绮谭" data-size="1.14" data-rom="1">
+<div class="gn">黑水绮谭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.14 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="287" data-cat="其他" data-name="黑河镇" data-size="4.91" data-rom="1">
+<div class="gn">黑河镇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="288" data-cat="其他" data-name="黑色传奇" data-size="7.6" data-rom="2">
+<div class="gn">黑色传奇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">7.60 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="289" data-cat="其他" data-name="黑色洛城" data-size="20.47" data-rom="1">
+<div class="gn">黑色洛城</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">20.47 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="290" data-cat="其他" data-name="龙女 烈焰之令" data-size="2.42" data-rom="1">
+<div class="gn">龙女 烈焰之令</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="其他">其他</span>
+
+</div></div>
+<div class="gcard" data-idx="291" data-cat="角色扮演RPG" data-name="上古卷轴5 天际" data-size="44.51" data-rom="6">
+<div class="gn">上古卷轴5 天际</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">44.51 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="292" data-cat="角色扮演RPG" data-name="仙剑客栈2" data-size="3.9" data-rom="3">
+<div class="gn">仙剑客栈2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.90 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="293" data-cat="角色扮演RPG" data-name="兄弟 双子传说" data-size="3.93" data-rom="2">
+<div class="gn">兄弟 双子传说</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="294" data-cat="角色扮演RPG" data-name="光明记忆 无限 黄金版" data-size="0.81" data-rom="1">
+<div class="gn">光明记忆 无限 黄金版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.81 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="295" data-cat="角色扮演RPG" data-name="勇气默示录2" data-size="12.4" data-rom="1">
+<div class="gn">勇气默示录2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">12.40 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="296" data-cat="角色扮演RPG" data-name="勇者斗恶龙 创世小玩家1汉化" data-size="0.77" data-rom="1">
+<div class="gn">勇者斗恶龙 创世小玩家1汉化</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="297" data-cat="角色扮演RPG" data-name="勇者斗恶龙 创世小玩家2" data-size="1.98" data-rom="1">
+<div class="gn">勇者斗恶龙 创世小玩家2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.98 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="298" data-cat="角色扮演RPG" data-name="勇者斗恶龙 寻宝探险团" data-size="2.99" data-rom="1">
+<div class="gn">勇者斗恶龙 寻宝探险团</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.99 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="299" data-cat="角色扮演RPG" data-name="勇者斗恶龙 怪兽篇3" data-size="4.51" data-rom="1">
+<div class="gn">勇者斗恶龙 怪兽篇3</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.51 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="300" data-cat="角色扮演RPG" data-name="勇者斗恶龙 英雄合集" data-size="26.89" data-rom="1">
+<div class="gn">勇者斗恶龙 英雄合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">26.89 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="301" data-cat="角色扮演RPG" data-name="勇者斗恶龙 达伊的大冒险" data-size="7.06" data-rom="1">
+<div class="gn">勇者斗恶龙 达伊的大冒险</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="302" data-cat="角色扮演RPG" data-name="勇者斗恶龙1" data-size="8.26" data-rom="8">
+<div class="gn">勇者斗恶龙1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">8.26 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="303" data-cat="角色扮演RPG" data-name="勇者斗恶龙10 觉醒的五种族" data-size="19.49" data-rom="1">
+<div class="gn">勇者斗恶龙10 觉醒的五种族</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">19.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="304" data-cat="角色扮演RPG" data-name="勇者斗恶龙11" data-size="13.96" data-rom="1">
+<div class="gn">勇者斗恶龙11</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">13.96 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="305" data-cat="角色扮演RPG" data-name="勇者斗恶龙123合集" data-size="0.8" data-rom="1">
+<div class="gn">勇者斗恶龙123合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.80 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="306" data-cat="角色扮演RPG" data-name="勇者斗恶龙7 重制版" data-size="4.62" data-rom="8">
+<div class="gn">勇者斗恶龙7 重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">4.62 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="307" data-cat="角色扮演RPG" data-name="圣剑传说 玛娜传奇" data-size="5.39" data-rom="1">
+<div class="gn">圣剑传说 玛娜传奇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.39 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="308" data-cat="角色扮演RPG" data-name="埃尔希乔：荒野西部的传说" data-size="3.99" data-rom="2">
+<div class="gn">埃尔希乔：荒野西部的传说</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.99 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="309" data-cat="角色扮演RPG" data-name="塞尔达传说 织梦岛" data-size="5.88" data-rom="2">
+<div class="gn">塞尔达传说 织梦岛</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="310" data-cat="角色扮演RPG" data-name="塞尔达传说智慧的再现" data-size="5.77" data-rom="1">
+<div class="gn">塞尔达传说智慧的再现</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.77 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="311" data-cat="角色扮演RPG" data-name="天外世界" data-size="21.94" data-rom="1">
+<div class="gn">天外世界</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">21.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="312" data-cat="角色扮演RPG" data-name="失落领域" data-size="3.34" data-rom="2">
+<div class="gn">失落领域</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="313" data-cat="角色扮演RPG" data-name="女神异闻录3 携带版 --戳戳小圆脸提供" data-size="7.11" data-rom="1">
+<div class="gn">女神异闻录3 携带版 --戳戳小圆脸提供</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="314" data-cat="角色扮演RPG" data-name="女神异闻录4 黄金版" data-size="9.11" data-rom="1">
+<div class="gn">女神异闻录4 黄金版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">9.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="315" data-cat="角色扮演RPG" data-name="女神异闻录5 战略版" data-size="7.86" data-rom="7">
+<div class="gn">女神异闻录5 战略版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">7.86 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="316" data-cat="角色扮演RPG" data-name="女神异闻录5皇家版 国语配音版" data-size="12.81" data-rom="2">
+<div class="gn">女神异闻录5皇家版 国语配音版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.81 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="317" data-cat="角色扮演RPG" data-name="幻想大陆战记 卢纳基亚传说" data-size="9.82" data-rom="1">
+<div class="gn">幻想大陆战记 卢纳基亚传说</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">9.82 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="318" data-cat="角色扮演RPG" data-name="幻想水浒传 1" data-size="7.15" data-rom="3">
+<div class="gn">幻想水浒传 1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">7.15 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="319" data-cat="角色扮演RPG" data-name="怪物猎人物语" data-size="10.55" data-rom="3">
+<div class="gn">怪物猎人物语</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">10.55 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="320" data-cat="角色扮演RPG" data-name="怪物猎人物语2：破灭之翼" data-size="14.68" data-rom="37">
+<div class="gn">怪物猎人物语2：破灭之翼</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">37 ROM</span>
+<span class="mt mt-size">14.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="321" data-cat="角色扮演RPG" data-name="战争传说" data-size="11.06" data-rom="3">
+<div class="gn">战争传说</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">11.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="322" data-cat="角色扮演RPG" data-name="无夜之国2：新月的花嫁" data-size="7.17" data-rom="4">
+<div class="gn">无夜之国2：新月的花嫁</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">7.17 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="323" data-cat="角色扮演RPG" data-name="星之海洋2 第二个故事r中文国语配音" data-size="11.9" data-rom="1">
+<div class="gn">星之海洋2 第二个故事R中文国语配音</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">11.90 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="324" data-cat="角色扮演RPG" data-name="最终幻想" data-size="26.97" data-rom="1">
+<div class="gn">最终幻想</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">26.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="325" data-cat="角色扮演RPG" data-name="最终幻想 水晶编年史复刻版" data-size="4.41" data-rom="1">
+<div class="gn">最终幻想 水晶编年史复刻版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.41 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="326" data-cat="角色扮演RPG" data-name="最终幻想 节奏剧场" data-size="7.91" data-rom="1">
+<div class="gn">最终幻想 节奏剧场</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="327" data-cat="角色扮演RPG" data-name="最终幻想1-6合集" data-size="5.54" data-rom="1">
+<div class="gn">最终幻想1-6合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.54 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="328" data-cat="角色扮演RPG" data-name="最终幻想10-12合集重制版" data-size="26.97" data-rom="1">
+<div class="gn">最终幻想10-12合集重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">26.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="329" data-cat="角色扮演RPG" data-name="最终幻想12" data-size="12.66" data-rom="1">
+<div class="gn">最终幻想12</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">12.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="330" data-cat="角色扮演RPG" data-name="最终幻想15口袋" data-size="5.37" data-rom="1">
+<div class="gn">最终幻想15口袋</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.37 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="331" data-cat="角色扮演RPG" data-name="最终幻想7" data-size="3.87" data-rom="1">
+<div class="gn">最终幻想7</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="332" data-cat="角色扮演RPG" data-name="最终幻想7核心危机 再融合" data-size="14.38" data-rom="1">
+<div class="gn">最终幻想7核心危机 再融合</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">14.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="333" data-cat="角色扮演RPG" data-name="最终幻想8汉化" data-size="2.67" data-rom="1">
+<div class="gn">最终幻想8汉化</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="334" data-cat="角色扮演RPG" data-name="最终幻想9汉化" data-size="4.93" data-rom="1">
+<div class="gn">最终幻想9汉化</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.93 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="335" data-cat="角色扮演RPG" data-name="最终幻想世界" data-size="10.78" data-rom="1">
+<div class="gn">最终幻想世界</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">10.78 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="336" data-cat="角色扮演RPG" data-name="最终幻想战略版 伊瓦利斯编年史" data-size="6.92" data-rom="4">
+<div class="gn">最终幻想战略版 伊瓦利斯编年史</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">6.92 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="337" data-cat="角色扮演RPG" data-name="梦幻模拟战1" data-size="1.95" data-rom="6">
+<div class="gn">梦幻模拟战1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">1.95 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="338" data-cat="角色扮演RPG" data-name="歧路旅人" data-size="6.66" data-rom="4">
+<div class="gn">歧路旅人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I, J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">6.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="339" data-cat="角色扮演RPG" data-name="歧路旅人0" data-size="5.28" data-rom="4">
+<div class="gn">歧路旅人0</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">5.28 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="340" data-cat="角色扮演RPG" data-name="歧路旅人2" data-size="6.08" data-rom="3">
+<div class="gn">歧路旅人2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">6.08 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="341" data-cat="角色扮演RPG" data-name="永恒之柱：完全版" data-size="28.33" data-rom="1">
+<div class="gn">永恒之柱：完全版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">28.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="342" data-cat="角色扮演RPG" data-name="火焰纹章" data-size="16.57" data-rom="4">
+<div class="gn">火焰纹章</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">16.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="343" data-cat="角色扮演RPG" data-name="火焰纹章无双 风花雪月" data-size="13.45" data-rom="3">
+<div class="gn">火焰纹章无双 风花雪月</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">13.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="344" data-cat="角色扮演RPG" data-name="皇家骑士团 重生" data-size="7.44" data-rom="1">
+<div class="gn">皇家骑士团 重生</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="345" data-cat="角色扮演RPG" data-name="碧之轨迹 港中" data-size="10.28" data-rom="1">
+<div class="gn">碧之轨迹 港中</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">10.28 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="346" data-cat="角色扮演RPG" data-name="空之轨迹" data-size="9.73" data-rom="100">
+<div class="gn">空之轨迹</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">100 ROM</span>
+<span class="mt mt-size">9.73 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="347" data-cat="角色扮演RPG" data-name="英雄传说 闪之轨迹4" data-size="13.61" data-rom="1">
+<div class="gn">英雄传说 闪之轨迹4</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">13.61 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="348" data-cat="角色扮演RPG" data-name="轩辕剑 7" data-size="9.46" data-rom="1">
+<div class="gn">轩辕剑 7</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">9.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="349" data-cat="角色扮演RPG" data-name="轩辕剑3 云和山的彼端" data-size="2.19" data-rom="2">
+<div class="gn">轩辕剑3 云和山的彼端</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="350" data-cat="角色扮演RPG" data-name="遗迹传说" data-size="9.05" data-rom="4">
+<div class="gn">遗迹传说</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">9.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="351" data-cat="角色扮演RPG" data-name="鬼哭邦" data-size="3.19" data-rom="1">
+<div class="gn">鬼哭邦</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="352" data-cat="角色扮演RPG" data-name="魔界战记4" data-size="4.16" data-rom="1">
+<div class="gn">魔界战记4</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.16 GB</span>
+<span class="mt mt-cat cat-label" data-catname="角色扮演RPG">角色扮演RPG</span>
+
+</div></div>
+<div class="gcard" data-idx="353" data-cat="动作" data-name="乐高 漫威超级英雄2" data-size="13.46" data-rom="1">
+<div class="gn">乐高 漫威超级英雄2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">13.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="354" data-cat="动作" data-name="信使" data-size="1.24" data-rom="5">
+<div class="gn">信使</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">1.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="355" data-cat="动作" data-name="刀锋战神" data-size="1.75" data-rom="2">
+<div class="gn">刀锋战神</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.75 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="356" data-cat="动作" data-name="双截龙" data-size="0.12" data-rom="2">
+<div class="gn">双截龙</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.12 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="357" data-cat="动作" data-name="双截龙1" data-size="0.34" data-rom="2">
+<div class="gn">双截龙1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="358" data-cat="动作" data-name="双截龙2 复仇" data-size="0.38" data-rom="2">
+<div class="gn">双截龙2 复仇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="359" data-cat="动作" data-name="双截龙3罗塞塔之石" data-size="0.34" data-rom="2">
+<div class="gn">双截龙3罗塞塔之石</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="360" data-cat="动作" data-name="双截龙4" data-size="1.25" data-rom="2">
+<div class="gn">双截龙4</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.25 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="361" data-cat="动作" data-name="双截龙外传 双龙出海" data-size="0.49" data-rom="2">
+<div class="gn">双截龙外传 双龙出海</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="362" data-cat="动作" data-name="古墓丽影 终极版" data-size="22.66" data-rom="4">
+<div class="gn">古墓丽影 终极版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">22.66 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="363" data-cat="动作" data-name="合金弹头 战略版" data-size="1.41" data-rom="2">
+<div class="gn">合金弹头 战略版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.41 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="364" data-cat="动作" data-name="合金弹头 进攻" data-size="3.29" data-rom="2">
+<div class="gn">合金弹头 进攻</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="365" data-cat="动作" data-name="合金弹头类型  战火英雄中文" data-size="1.27" data-rom="1">
+<div class="gn">合金弹头类型  战火英雄中文</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.27 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="366" data-cat="动作" data-name="哈迪斯" data-size="5.76" data-rom="2">
+<div class="gn">哈迪斯</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="367" data-cat="动作" data-name="哈迪斯2" data-size="6.96" data-rom="2">
+<div class="gn">哈迪斯2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.96 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="368" data-cat="动作" data-name="忍者神龟 变种解放" data-size="4.65" data-rom="5">
+<div class="gn">忍者神龟 变种解放</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">4.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="369" data-cat="动作" data-name="忍者神龟 施耐德的复仇" data-size="0.96" data-rom="2">
+<div class="gn">忍者神龟 施耐德的复仇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.96 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="370" data-cat="动作" data-name="怪物猎人 世代终极版" data-size="11.52" data-rom="1">
+<div class="gn">怪物猎人 世代终极版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">11.52 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="371" data-cat="动作" data-name="恶魔城 东方月神夜" data-size="0.31" data-rom="1">
+<div class="gn">恶魔城 东方月神夜</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="372" data-cat="动作" data-name="战神：黑夜战争" data-size="2.67" data-rom="1">
+<div class="gn">战神：黑夜战争</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="373" data-cat="动作" data-name="暗影格斗2" data-size="1.63" data-rom="2">
+<div class="gn">暗影格斗2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="374" data-cat="动作" data-name="暗影火炬城" data-size="6.29" data-rom="2">
+<div class="gn">暗影火炬城</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.29 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="375" data-cat="动作" data-name="枪,血,黑手党" data-size="1.47" data-rom="2">
+<div class="gn">枪,血,黑手党</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.47 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="376" data-cat="动作" data-name="死亡细胞" data-size="2.39" data-rom="7">
+<div class="gn">死亡细胞</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">2.39 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="377" data-cat="动作" data-name="波斯王子" data-size="1.57" data-rom="2">
+<div class="gn">波斯王子</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="378" data-cat="动作" data-name="波斯王子 失落的王冠" data-size="7.97" data-rom="8">
+<div class="gn">波斯王子 失落的王冠</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">7.97 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="379" data-cat="动作" data-name="热血三国志 乱世风云" data-size="7.1" data-rom="4">
+<div class="gn">热血三国志 乱世风云</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">7.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="380" data-cat="动作" data-name="热血西游记 天竺奇谭" data-size="0.76" data-rom="1">
+<div class="gn">热血西游记 天竺奇谭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.76 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="381" data-cat="动作" data-name="真三国无双8" data-size="14.3" data-rom="24">
+<div class="gn">真三国无双8</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">24 ROM</span>
+<span class="mt mt-size">14.30 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="382" data-cat="动作" data-name="空洞骑士" data-size="1.31" data-rom="2">
+<div class="gn">空洞骑士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="383" data-cat="动作" data-name="空洞骑士 丝之歌" data-size="2.89" data-rom="2">
+<div class="gn">空洞骑士 丝之歌</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.89 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="384" data-cat="动作" data-name="荒野大镖客 救赎" data-size="11.6" data-rom="2">
+<div class="gn">荒野大镖客 救赎</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">11.60 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="385" data-cat="动作" data-name="蝙蝠侠阿卡姆之城中文汉化版" data-size="12.35" data-rom="2">
+<div class="gn">蝙蝠侠阿卡姆之城中文汉化版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.35 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="386" data-cat="动作" data-name="蝙蝠侠：阿卡姆疯人院" data-size="6.84" data-rom="1">
+<div class="gn">蝙蝠侠：阿卡姆疯人院</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.84 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="387" data-cat="动作" data-name="血污：月之诅咒" data-size="0.06" data-rom="2">
+<div class="gn">血污：月之诅咒</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="388" data-cat="动作" data-name="超级双截龙" data-size="0.16" data-rom="2">
+<div class="gn">超级双截龙</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.16 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="389" data-cat="动作" data-name="铲子骑士：无主珍宝" data-size="4.05" data-rom="3">
+<div class="gn">铲子骑士：无主珍宝</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">4.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="390" data-cat="动作" data-name="鬼武者2" data-size="14.23" data-rom="2">
+<div class="gn">鬼武者2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">14.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="391" data-cat="动作" data-name="魂斗罗 加鲁加行动" data-size="10.23" data-rom="2">
+<div class="gn">魂斗罗 加鲁加行动</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">10.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="392" data-cat="动作" data-name="魂斗罗 流氓军团" data-size="3.81" data-rom="1">
+<div class="gn">魂斗罗 流氓军团</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.81 GB</span>
+<span class="mt mt-cat cat-label" data-catname="动作">动作</span>
+
+</div></div>
+<div class="gcard" data-idx="393" data-cat="横版过关" data-name="光之子 终极版" data-size="3.53" data-rom="1">
+<div class="gn">光之子 终极版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.53 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="394" data-cat="横版过关" data-name="勇敢的心 战后还乡" data-size="1.98" data-rom="2">
+<div class="gn">勇敢的心 战后还乡</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.98 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="395" data-cat="横版过关" data-name="咚奇刚 归来" data-size="12.13" data-rom="2">
+<div class="gn">咚奇刚 归来</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.13 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="396" data-cat="横版过关" data-name="地狱边境" data-size="0.11" data-rom="1">
+<div class="gn">地狱边境</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="397" data-cat="横版过关" data-name="大金刚热带寒流 汉化版" data-size="6.69" data-rom="2">
+<div class="gn">大金刚热带寒流 汉化版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.69 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="398" data-cat="横版过关" data-name="奥日与萤火意志" data-size="4.33" data-rom="1">
+<div class="gn">奥日与萤火意志</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.33 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="399" data-cat="横版过关" data-name="小小梦魇3" data-size="13.81" data-rom="8">
+<div class="gn">小小梦魇3</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">8 ROM</span>
+<span class="mt mt-size">13.81 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="400" data-cat="横版过关" data-name="忍者印记：重制版" data-size="3.59" data-rom="1">
+<div class="gn">忍者印记：重制版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.59 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="401" data-cat="横版过关" data-name="新超级马里奥兄弟" data-size="2.52" data-rom="2">
+<div class="gn">新超级马里奥兄弟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.52 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="402" data-cat="横版过关" data-name="星之卡比 探索发现" data-size="5.75" data-rom="1">
+<div class="gn">星之卡比 探索发现</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.75 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="403" data-cat="横版过关" data-name="星之卡比 新星同盟" data-size="3.94" data-rom="1">
+<div class="gn">星之卡比 新星同盟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="404" data-cat="横版过关" data-name="星之卡比 重返梦幻岛 豪华版" data-size="19.87" data-rom="3">
+<div class="gn">星之卡比 重返梦幻岛 豪华版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">19.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="405" data-cat="横版过关" data-name="索尼克 未知邊境" data-size="16.53" data-rom="12">
+<div class="gn">索尼克 未知邊境</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">12 ROM</span>
+<span class="mt mt-size">16.53 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="406" data-cat="横版过关" data-name="纸片马力欧 千年之门" data-size="5.11" data-rom="2">
+<div class="gn">纸片马力欧 千年之门</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">5.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="407" data-cat="横版过关" data-name="纸片马里奥：折纸王国" data-size="6.49" data-rom="2">
+<div class="gn">纸片马里奥：折纸王国</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.49 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="408" data-cat="横版过关" data-name="耀西的手工世界" data-size="5.6" data-rom="1">
+<div class="gn">耀西的手工世界</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">5.60 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="409" data-cat="横版过关" data-name="蔚蓝" data-size="1.53" data-rom="2">
+<div class="gn">蔚蓝</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.53 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="410" data-cat="横版过关" data-name="超级马力欧" data-size="6.4" data-rom="1">
+<div class="gn">超级马力欧</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.40 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="411" data-cat="横版过关" data-name="超级马力欧3" data-size="4.91" data-rom="2">
+<div class="gn">超级马力欧3</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.91 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="412" data-cat="横版过关" data-name="超级马力欧银河 1" data-size="6.46" data-rom="4">
+<div class="gn">超级马力欧银河 1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">6.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="413" data-cat="横版过关" data-name="超级马里奥 奥德赛" data-size="7.44" data-rom="1">
+<div class="gn">超级马里奥 奥德赛</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="414" data-cat="横版过关" data-name="超级马里奥 惊奇" data-size="3.65" data-rom="2">
+<div class="gn">超级马里奥 惊奇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="415" data-cat="横版过关" data-name="超级马里奥3" data-size="4.86" data-rom="2">
+<div class="gn">超级马里奥3</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.86 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="416" data-cat="横版过关" data-name="马里奥" data-size="1.3" data-rom="1">
+<div class="gn">马里奥</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.30 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="417" data-cat="横版过关" data-name="马里奥制造2" data-size="3.05" data-rom="2">
+<div class="gn">马里奥制造2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="横版过关">横版过关</span>
+
+</div></div>
+<div class="gcard" data-idx="418" data-cat="策略" data-name="assassin’s creed the rebel collection" data-size="31.43" data-rom="12">
+<div class="gn">Assassin’s Creed The Rebel Collection</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">12 ROM</span>
+<span class="mt mt-size">31.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="419" data-cat="策略" data-name="三国志14 威力加强版" data-size="13.05" data-rom="4">
+<div class="gn">三国志14 威力加强版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">13.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="420" data-cat="策略" data-name="三国志8" data-size="16.37" data-rom="7">
+<div class="gn">三国志8</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">16.37 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="421" data-cat="策略" data-name="三角战略" data-size="7.03" data-rom="2">
+<div class="gn">三角战略</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">7.03 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="422" data-cat="策略" data-name="信长之野望 新生" data-size="14.94" data-rom="17">
+<div class="gn">信长之野望 新生</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">17 ROM</span>
+<span class="mt mt-size">14.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="423" data-cat="策略" data-name="冬沼战术俱乐部" data-size="0.7" data-rom="1">
+<div class="gn">冬沼战术俱乐部</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.70 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="424" data-cat="策略" data-name="太阁立志传" data-size="3.61" data-rom="3">
+<div class="gn">太阁立志传</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">3.61 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="425" data-cat="策略" data-name="幽浮2：合集" data-size="24.38" data-rom="3">
+<div class="gn">幽浮2：合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">24.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="426" data-cat="策略" data-name="战锤40" data-size="7.19" data-rom="4">
+<div class="gn">战锤40</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, I</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">7.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="427" data-cat="策略" data-name="战锤西格玛纪元：风暴之地" data-size="4.44" data-rom="3">
+<div class="gn">战锤西格玛纪元：风暴之地</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">4.44 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="428" data-cat="策略" data-name="星之卡比 群星战2" data-size="1.11" data-rom="1">
+<div class="gn">星之卡比 群星战2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="429" data-cat="策略" data-name="神臂斗士" data-size="3.23" data-rom="2">
+<div class="gn">神臂斗士</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="430" data-cat="策略" data-name="神领编年史" data-size="9.32" data-rom="4">
+<div class="gn">神领编年史</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">9.32 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="431" data-cat="策略" data-name="绝对战术，仁慈之女" data-size="2.31" data-rom="2">
+<div class="gn">绝对战术，仁慈之女</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="策略">策略</span>
+
+</div></div>
+<div class="gcard" data-idx="432" data-cat="休闲益智" data-name="oniken：复刻版和奥达勒斯：黑暗召唤 合集" data-size="0.11" data-rom="1">
+<div class="gn">Oniken：复刻版和奥达勒斯：黑暗召唤 合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.11 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="433" data-cat="休闲益智" data-name="动物迷城" data-size="2.46" data-rom="5">
+<div class="gn">动物迷城</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">2.46 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="434" data-cat="休闲益智" data-name="变形女警合集" data-size="0.82" data-rom="1">
+<div class="gn">变形女警合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.82 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="435" data-cat="休闲益智" data-name="泡泡龙 白糖地下迷宫" data-size="0.86" data-rom="3">
+<div class="gn">泡泡龙 白糖地下迷宫</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.86 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="436" data-cat="休闲益智" data-name="灵活脑学校 一起伸展大脑(1)" data-size="1.42" data-rom="4">
+<div class="gn">灵活脑学校 一起伸展大脑(1)</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">1.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="437" data-cat="休闲益智" data-name="猫咪斗恶龙2" data-size="1.0" data-rom="2">
+<div class="gn">猫咪斗恶龙2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.00 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="438" data-cat="休闲益智" data-name="纸牌掉落的地方" data-size="0.96" data-rom="1">
+<div class="gn">纸牌掉落的地方</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.96 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="439" data-cat="休闲益智" data-name="艾吉奥合集" data-size="35.45" data-rom="7">
+<div class="gn">艾吉奥合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">35.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="440" data-cat="休闲益智" data-name="英雄连合集" data-size="10.26" data-rom="2">
+<div class="gn">英雄连合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">10.26 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="441" data-cat="休闲益智" data-name="行尸走肉合集" data-size="40.69" data-rom="10">
+<div class="gn">行尸走肉合集</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">10 ROM</span>
+<span class="mt mt-size">40.69 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="442" data-cat="休闲益智" data-name="连环清道夫" data-size="6.01" data-rom="2">
+<div class="gn">连环清道夫</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">6.01 GB</span>
+<span class="mt mt-cat cat-label" data-catname="休闲益智">休闲益智</span>
+
+</div></div>
+<div class="gcard" data-idx="443" data-cat="冒险" data-name="亚当冒险传奇：起源豪华版" data-size="4.56" data-rom="1">
+<div class="gn">亚当冒险传奇：起源豪华版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">4.56 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="444" data-cat="冒险" data-name="我的冒险狗2" data-size="0.2" data-rom="1">
+<div class="gn">我的冒险狗2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.20 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="445" data-cat="冒险" data-name="武士刀：零" data-size="0.34" data-rom="2">
+<div class="gn">武士刀：零</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="446" data-cat="冒险" data-name="禁区 青鬼之窟" data-size="0.61" data-rom="2">
+<div class="gn">禁区 青鬼之窟</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.61 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="447" data-cat="冒险" data-name="蒂德莉特的奇境冒险" data-size="0.24" data-rom="2">
+<div class="gn">蒂德莉特的奇境冒险</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="448" data-cat="冒险" data-name="陷洪大冒险" data-size="0.24" data-rom="2">
+<div class="gn">陷洪大冒险</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="449" data-cat="冒险" data-name="零濡鸦之巫女" data-size="18.87" data-rom="6">
+<div class="gn">零濡鸦之巫女</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">18.87 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="450" data-cat="冒险" data-name="零～月蚀的假面" data-size="8.17" data-rom="7">
+<div class="gn">零～月蚀的假面</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">8.17 GB</span>
+<span class="mt mt-cat cat-label" data-catname="冒险">冒险</span>
+
+</div></div>
+<div class="gcard" data-idx="451" data-cat="射击" data-name="地铁2033" data-size="12.57" data-rom="2">
+<div class="gn">地铁2033</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G, I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">12.57 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="452" data-cat="射击" data-name="地铁：最后的曙光汉化版" data-size="7.63" data-rom="1">
+<div class="gn">地铁：最后的曙光汉化版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="453" data-cat="射击" data-name="孤岛危机123" data-size="30.43" data-rom="7">
+<div class="gn">孤岛危机123</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">7 ROM</span>
+<span class="mt mt-size">30.43 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="454" data-cat="射击" data-name="德军总部 新血脉" data-size="24.01" data-rom="6">
+<div class="gn">德军总部 新血脉</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">24.01 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="455" data-cat="射击" data-name="无主之地3 终极版" data-size="38.65" data-rom="17">
+<div class="gn">无主之地3 终极版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">17 ROM</span>
+<span class="mt mt-size">38.65 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="456" data-cat="射击" data-name="潜行者 封锁区传奇三部曲" data-size="19.21" data-rom="6">
+<div class="gn">潜行者 封锁区传奇三部曲</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">6 ROM</span>
+<span class="mt mt-size">19.21 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="457" data-cat="射击" data-name="狂怒之枪" data-size="0.2" data-rom="2">
+<div class="gn">狂怒之枪</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.20 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="458" data-cat="射击" data-name="生化危机0、1、4、5、6" data-size="129.94" data-rom="12">
+<div class="gn">生化危机0、1、4、5、6</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">12 ROM</span>
+<span class="mt mt-size">129.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="射击">射击</span>
+
+</div></div>
+<div class="gcard" data-idx="459" data-cat="竞速" data-name="世界汽车拉力锦标赛9" data-size="14.47" data-rom="1">
+<div class="gn">世界汽车拉力锦标赛9</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">14.47 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="460" data-cat="竞速" data-name="极速变色龙 豪华版" data-size="0.1" data-rom="1">
+<div class="gn">极速变色龙 豪华版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.10 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="461" data-cat="竞速" data-name="特技摩托：崛起" data-size="10.15" data-rom="1">
+<div class="gn">特技摩托：崛起</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">10.15 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="462" data-cat="竞速" data-name="狂野音乐越野赛车" data-size="6.55" data-rom="1">
+<div class="gn">狂野音乐越野赛车</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">6.55 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="463" data-cat="竞速" data-name="越野英雄4" data-size="26.89" data-rom="11">
+<div class="gn">越野英雄4</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, I</span>
+<span class="mt mt-rom">11 ROM</span>
+<span class="mt mt-size">26.89 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="464" data-cat="竞速" data-name="远征 泥泞奔驰游戏" data-size="6.22" data-rom="10">
+<div class="gn">远征 泥泞奔驰游戏</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">10 ROM</span>
+<span class="mt mt-size">6.22 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="465" data-cat="竞速" data-name="马里奥赛车8（游戏）豪华版" data-size="11.24" data-rom="3">
+<div class="gn">马里奥赛车8（游戏）豪华版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">11.24 GB</span>
+<span class="mt mt-cat cat-label" data-catname="竞速">竞速</span>
+
+</div></div>
+<div class="gcard" data-idx="466" data-cat="恐怖生存" data-name="奥日与黑暗森林 决定版" data-size="3.54" data-rom="2">
+<div class="gn">奥日与黑暗森林 决定版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">3.54 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="467" data-cat="恐怖生存" data-name="密室的祭品" data-size="7.6" data-rom="2">
+<div class="gn">密室的祭品</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">7.60 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="468" data-cat="恐怖生存" data-name="密特罗德 生存恐惧" data-size="4.27" data-rom="2">
+<div class="gn">密特罗德 生存恐惧</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">4.27 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="469" data-cat="恐怖生存" data-name="怪奇镇生存指南" data-size="1.63" data-rom="2">
+<div class="gn">怪奇镇生存指南</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.63 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="470" data-cat="恐怖生存" data-name="恐怖僵尸之夜" data-size="0.48" data-rom="4">
+<div class="gn">恐怖僵尸之夜</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">0.48 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="471" data-cat="恐怖生存" data-name="恐惧岩地牢2 亡灵国王的秘密" data-size="0.34" data-rom="2">
+<div class="gn">恐惧岩地牢2 亡灵国王的秘密</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">0.34 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="472" data-cat="恐怖生存" data-name="黑相集 棉兰号" data-size="11.42" data-rom="1">
+<div class="gn">黑相集 棉兰号</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">11.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恐怖生存">恐怖生存</span>
+
+</div></div>
+<div class="gcard" data-idx="473" data-cat="模拟" data-name="开罗游戏：盆景城市铁道" data-size="0.19" data-rom="1">
+<div class="gn">开罗游戏：盆景城市铁道</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.19 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="474" data-cat="模拟" data-name="得猛猎人" data-size="0.31" data-rom="1">
+<div class="gn">得猛猎人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.31 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="475" data-cat="模拟" data-name="情感反诈模拟器中文版" data-size="16.51" data-rom="2">
+<div class="gn">情感反诈模拟器中文版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">16.51 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="476" data-cat="模拟" data-name="星之卡比 猎人队" data-size="1.09" data-rom="1">
+<div class="gn">星之卡比 猎人队</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.09 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="477" data-cat="模拟" data-name="牧场物语 重聚矿石镇" data-size="1.23" data-rom="1">
+<div class="gn">牧场物语 重聚矿石镇</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="478" data-cat="模拟" data-name="猎人" data-size="5.67" data-rom="4">
+<div class="gn">猎人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H, J</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">5.67 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+<span class="mt mt-dup">跨盘重复</span>
+</div></div>
+<div class="gcard" data-idx="479" data-cat="模拟" data-name="艾莉亚纪元战记" data-size="1.02" data-rom="4">
+<div class="gn">艾莉亚纪元战记</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">1.02 GB</span>
+<span class="mt mt-cat cat-label" data-catname="模拟">模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="480" data-cat="Roguelike" data-name="以撒的结合：胎衣" data-size="2.12" data-rom="4">
+<div class="gn">以撒的结合：胎衣</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">4 ROM</span>
+<span class="mt mt-size">2.12 GB</span>
+<span class="mt mt-cat cat-label" data-catname="Roguelike">Roguelike</span>
+
+</div></div>
+<div class="gcard" data-idx="481" data-cat="Roguelike" data-name="地牢之星" data-size="1.01" data-rom="1">
+<div class="gn">地牢之星</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">1.01 GB</span>
+<span class="mt mt-cat cat-label" data-catname="Roguelike">Roguelike</span>
+
+</div></div>
+<div class="gcard" data-idx="482" data-cat="Roguelike" data-name="地痞街区" data-size="0.45" data-rom="1">
+<div class="gn">地痞街区</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.45 GB</span>
+<span class="mt mt-cat cat-label" data-catname="Roguelike">Roguelike</span>
+
+</div></div>
+<div class="gcard" data-idx="483" data-cat="Roguelike" data-name="挺进地牢" data-size="10.38" data-rom="5">
+<div class="gn">挺进地牢</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">5 ROM</span>
+<span class="mt mt-size">10.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="Roguelike">Roguelike</span>
+
+</div></div>
+<div class="gcard" data-idx="484" data-cat="Roguelike" data-name="盗贼遗产" data-size="0.23" data-rom="1">
+<div class="gn">盗贼遗产</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.23 GB</span>
+<span class="mt mt-cat cat-label" data-catname="Roguelike">Roguelike</span>
+
+</div></div>
+<div class="gcard" data-idx="485" data-cat="格斗" data-name="任天堂明星大乱斗 特别版" data-size="14.88" data-rom="1">
+<div class="gn">任天堂明星大乱斗 特别版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">14.88 GB</span>
+<span class="mt mt-cat cat-label" data-catname="格斗">格斗</span>
+
+</div></div>
+<div class="gcard" data-idx="486" data-cat="格斗" data-name="格斗领域" data-size="2.16" data-rom="3">
+<div class="gn">格斗领域</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.16 GB</span>
+<span class="mt mt-cat cat-label" data-catname="格斗">格斗</span>
+
+</div></div>
+<div class="gcard" data-idx="487" data-cat="格斗" data-name="火影忍者 终极风暴羁绊" data-size="13.07" data-rom="12">
+<div class="gn">火影忍者 终极风暴羁绊</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">12 ROM</span>
+<span class="mt mt-size">13.07 GB</span>
+<span class="mt mt-cat cat-label" data-catname="格斗">格斗</span>
+
+</div></div>
+<div class="gcard" data-idx="488" data-cat="格斗" data-name="真人快打1" data-size="48.05" data-rom="23">
+<div class="gn">真人快打1</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">23 ROM</span>
+<span class="mt mt-size">48.05 GB</span>
+<span class="mt mt-cat cat-label" data-catname="格斗">格斗</span>
+
+</div></div>
+<div class="gcard" data-idx="489" data-cat="格斗" data-name="魔法门之英雄交锋 最终版" data-size="2.64" data-rom="2">
+<div class="gn">魔法门之英雄交锋 最终版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">2.64 GB</span>
+<span class="mt mt-cat cat-label" data-catname="格斗">格斗</span>
+
+</div></div>
+<div class="gcard" data-idx="490" data-cat="恋爱模拟" data-name="回忆完整版" data-size="0.16" data-rom="1">
+<div class="gn">回忆完整版</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.16 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恋爱模拟">恋爱模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="491" data-cat="恋爱模拟" data-name="斯盖尔女仆" data-size="3.72" data-rom="1">
+<div class="gn">斯盖尔女仆</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">3.72 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恋爱模拟">恋爱模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="492" data-cat="恋爱模拟" data-name="无尽回忆" data-size="16.3" data-rom="2">
+<div class="gn">无尽回忆</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">16.30 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恋爱模拟">恋爱模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="493" data-cat="恋爱模拟" data-name="格雷克：阿祖尔的回忆" data-size="2.06" data-rom="3">
+<div class="gn">格雷克：阿祖尔的回忆</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">2.06 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恋爱模拟">恋爱模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="494" data-cat="恋爱模拟" data-name="流明物语 特雷的回忆" data-size="4.13" data-rom="3">
+<div class="gn">流明物语 特雷的回忆</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">4.13 GB</span>
+<span class="mt mt-cat cat-label" data-catname="恋爱模拟">恋爱模拟</span>
+
+</div></div>
+<div class="gcard" data-idx="495" data-cat="银河恶魔城" data-name="公理边缘2" data-size="0.51" data-rom="3">
+<div class="gn">公理边缘2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">3 ROM</span>
+<span class="mt mt-size">0.51 GB</span>
+<span class="mt mt-cat cat-label" data-catname="银河恶魔城">银河恶魔城</span>
+
+</div></div>
+<div class="gcard" data-idx="496" data-cat="银河恶魔城" data-name="极渊" data-size="0.94" data-rom="1">
+<div class="gn">极渊</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.94 GB</span>
+<span class="mt mt-cat cat-label" data-catname="银河恶魔城">银河恶魔城</span>
+
+</div></div>
+<div class="gcard" data-idx="497" data-cat="银河恶魔城" data-name="蒸汽世界 劫掠2" data-size="1.71" data-rom="2">
+<div class="gn">蒸汽世界 劫掠2</div>
+<div class="gm">
+<span class="mt mt-disk">盘 H</span>
+<span class="mt mt-rom">2 ROM</span>
+<span class="mt mt-size">1.71 GB</span>
+<span class="mt mt-cat cat-label" data-catname="银河恶魔城">银河恶魔城</span>
+
+</div></div>
+<div class="gcard" data-idx="498" data-cat="体育" data-name="乒乓球" data-size="0.38" data-rom="1">
+<div class="gn">乒乓球</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">0.38 GB</span>
+<span class="mt mt-cat cat-label" data-catname="体育">体育</span>
+
+</div></div>
+<div class="gcard" data-idx="499" data-cat="体育" data-name="马里奥网球" data-size="2.42" data-rom="1">
+<div class="gn">马里奥网球</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">2.42 GB</span>
+<span class="mt mt-cat cat-label" data-catname="体育">体育</span>
+
+</div></div>
+<div class="gcard" data-idx="500" data-cat="音乐节奏" data-name="太鼓之达人 咚咚雷音祭" data-size="4.78" data-rom="88">
+<div class="gn">太鼓之达人 咚咚雷音祭</div>
+<div class="gm">
+<span class="mt mt-disk">盘 J</span>
+<span class="mt mt-rom">88 ROM</span>
+<span class="mt mt-size">4.78 GB</span>
+<span class="mt mt-cat cat-label" data-catname="音乐节奏">音乐节奏</span>
+
+</div></div>
+<div class="gcard" data-idx="501" data-cat="音乐节奏" data-name="太鼓达人" data-size="5.68" data-rom="325">
+<div class="gn">太鼓达人</div>
+<div class="gm">
+<span class="mt mt-disk">盘 G</span>
+<span class="mt mt-rom">325 ROM</span>
+<span class="mt mt-size">5.68 GB</span>
+<span class="mt mt-cat cat-label" data-catname="音乐节奏">音乐节奏</span>
+
+</div></div>
+<div class="gcard" data-idx="502" data-cat="真人互动电影" data-name="说谎" data-size="7.41" data-rom="1">
+<div class="gn">说谎</div>
+<div class="gm">
+<span class="mt mt-disk">盘 I</span>
+<span class="mt mt-rom">1 ROM</span>
+<span class="mt mt-size">7.41 GB</span>
+<span class="mt mt-cat cat-label" data-catname="真人互动电影">真人互动电影</span>
+
+</div></div>
+</div>
+
+<div id="jsDiag" style="text-align:center;color:#34d399;padding:8px;font-family:monospace;font-size:0.7rem;display:none">JS 已执行，共 N 款游戏渲染成功</div>
+
+<div class="empty" id="noResult" style="display:none">
+  <span class="big">&#x1F50D;</span>
+  没有匹配的游戏，试试其他关键词
+</div>
+
+<div class="footer">Switch ROM 游戏库 &middot; 共 503 款 &middot; 数据更新 2026-06</div>
+
+<script>
+var TOTAL = 503;
+var catsList = ["其他", "角色扮演RPG", "动作", "横版过关", "策略", "休闲益智", "冒险", "射击", "竞速", "恐怖生存", "模拟", "Roguelike", "格斗", "恋爱模拟", "银河恶魔城", "体育", "音乐节奏", "真人互动电影"];
+var curCat = '';
+var curSort = 'name';
+
+var CAT_COLORS = {
+  '其他':'#64748b','角色扮演RPG':'#7c3aed','动作':'#dc2626','横版过关':'#059669',
+  '策略':'#2563eb','休闲益智':'#f59e0b','冒险':'#0891b2','射击':'#ea580c',
+  '竞速':'#4f46e5','恐怖生存':'#be123c','模拟':'#0d9488','Roguelike':'#9333ea',
+  '格斗':'#e11d48','恋爱模拟':'#ec4899','银河恶魔城':'#6366f1','体育':'#14b8a6',
+  '音乐节奏':'#8b5cf6','真人互动电影':'#f43f5e'
+};
+
+// Build category buttons
+function buildCatBar() {
+  var h = '<button class="cat-btn on" id="catAll">全部 <span style="opacity:0.6">' + TOTAL + '</span></button>';
+  for (var i = 0; i < catsList.length; i++) {
+    var c = catsList[i];
+    var cnt = document.querySelectorAll('.gcard[data-cat="' + c.replace(/"/g, '&quot;') + '"]').length;
+    var color = CAT_COLORS[c] || '#94a3b8';
+    h += '<button class="cat-btn" style="border-color:' + color + '44;color:' + color + '" data-catname="' + c.replace(/"/g, '&quot;') + '">' + c + ' <span style="opacity:0.6">' + cnt + '</span></button>';
+  }
+  document.getElementById('catBar').innerHTML = h;
+
+  // Bind category button events
+  document.getElementById('catAll').addEventListener('click', function() { setCat(''); });
+  var btns = document.querySelectorAll('#catBar .cat-btn[data-catname]');
+  for (var i = 0; i < btns.length; i++) {
+    (function(cat) {
+      btns[i].addEventListener('click', function() { setCat(cat); });
+    })(btns[i].getAttribute('data-catname'));
+  }
+}
+
+function setCat(cat) {
+  curCat = cat;
+  var btns = document.querySelectorAll('.cat-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('on');
+  if (cat === '') {
+    document.getElementById('catAll').classList.add('on');
+  } else {
+    var cbtns = document.querySelectorAll('#catBar .cat-btn[data-catname]');
+    for (var i = 0; i < cbtns.length; i++) {
+      if (cbtns[i].getAttribute('data-catname') === cat) { cbtns[i].classList.add('on'); break; }
+    }
+  }
+  applyFilters();
+}
+
+function setSort(sort) {
+  curSort = sort;
+  document.getElementById('sortName').classList.toggle('on', sort === 'name');
+  document.getElementById('sortSize').classList.toggle('on', sort === 'size');
+  document.getElementById('sortRom').classList.toggle('on', sort === 'rom');
+  applyFilters();
+}
+
+function applyFilters() {
+  var query = document.getElementById('searchInput').value.trim().toLowerCase();
+  var cards = document.querySelectorAll('#gameList .gcard');
+  var visibleCount = 0;
+  var visibleCards = [];
+
+  for (var i = 0; i < cards.length; i++) {
+    var card = cards[i];
+    var cat = card.getAttribute('data-cat');
+    var name = card.getAttribute('data-name');
+    var show = true;
+    if (curCat && cat !== curCat) show = false;
+    if (query && name.indexOf(query) === -1) show = false;
+    if (show) {
+      card.style.display = '';
+      visibleCount++;
+      visibleCards.push(card);
+    } else {
+      card.style.display = 'none';
+    }
+  }
+
+  // Sort visible cards in DOM
+  if (curSort === 'size') {
+    visibleCards.sort(function(a, b) { return parseFloat(b.getAttribute('data-size')) - parseFloat(a.getAttribute('data-size')); });
+  } else if (curSort === 'rom') {
+    visibleCards.sort(function(a, b) { return parseInt(b.getAttribute('data-rom')) - parseInt(a.getAttribute('data-rom')); });
+  } else {
+    visibleCards.sort(function(a, b) { var na = a.getAttribute('data-name'); var nb = b.getAttribute('data-name'); return na < nb ? -1 : na > nb ? 1 : 0; });
+  }
+
+  // Reorder in DOM: move visible cards to top in sorted order
+  var gl = document.getElementById('gameList');
+  // Get all cards (both visible and hidden)
+  var allCards = document.querySelectorAll('#gameList .gcard');
+  var hiddenCards = [];
+  for (var j = 0; j < allCards.length; j++) {
+    if (allCards[j].style.display === 'none') hiddenCards.push(allCards[j]);
+  }
+  // Clear and re-append: sorted visible first, then hidden
+  var fragment = document.createDocumentFragment();
+  for (var k = 0; k < visibleCards.length; k++) fragment.appendChild(visibleCards[k]);
+  for (var m = 0; m < hiddenCards.length; m++) fragment.appendChild(hiddenCards[m]);
+  gl.appendChild(fragment);
+
+  document.getElementById('noResult').style.display = visibleCount ? 'none' : 'block';
+
+  // Update stats based on visible cards
+  var totalSize = 0, totalRom = 0, totalDup = 0;
+  var disks = {};
+  var catsInView = {};
+  for (var vi = 0; vi < visibleCards.length; vi++) {
+    var c = visibleCards[vi];
+    totalSize += parseFloat(c.getAttribute('data-size'));
+    totalRom += parseInt(c.getAttribute('data-rom'));
+    catsInView[c.getAttribute('data-cat')] = true;
+    var ds = c.querySelector('.mt-disk').textContent.replace('盘 ', '').split(',');
+    for (var di = 0; di < ds.length; di++) { var d = ds[di].trim(); if (d) disks[d] = true; }
+    if (c.querySelector('.mt-dup')) totalDup++;
+  }
+  document.getElementById('statTotal').textContent = visibleCount;
+  document.getElementById('statSize').textContent = Math.round(totalSize) + ' GB';
+  document.getElementById('statRom').textContent = totalRom;
+  document.getElementById('statDup').textContent = totalDup;
+  var dk = Object.keys(disks);
+  document.getElementById('statDisk').textContent = dk.length;
+  var ck = Object.keys(catsInView);
+  document.getElementById('statCat').textContent = curCat ? '1' : ck.length;
+}
+
+// Search input handler
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+// Sort button handlers
+document.getElementById('sortName').addEventListener('click', function() { setSort('name'); });
+document.getElementById('sortSize').addEventListener('click', function() { setSort('size'); });
+document.getElementById('sortRom').addEventListener('click', function() { setSort('rom'); });
+
+// Init
+function init() {
+  // Apply category colors to static card labels
+  var labels = document.querySelectorAll('.cat-label');
+  for (var i = 0; i < labels.length; i++) {
+    var cn = labels[i].getAttribute('data-catname');
+    var color = CAT_COLORS[cn] || '#94a3b8';
+    labels[i].style.background = color + '22';
+    labels[i].style.color = color;
+  }
+  buildCatBar();
+  applyFilters();
+  updateHeader();
+
+  // Show JS diagnosis
+  var diag = document.getElementById('jsDiag');
+  diag.textContent = 'JS 已执行，共 ' + TOTAL + ' 款游戏渲染成功';
+  diag.style.display = 'block';
+}
+
+function updateHeader() {
+  var totalSize = 0, totalRom = 0;
+  var cards = document.querySelectorAll('#gameList .gcard');
+  var disks = {};
+  for (var i = 0; i < cards.length; i++) {
+    totalSize += parseFloat(cards[i].getAttribute('data-size'));
+    totalRom += parseInt(cards[i].getAttribute('data-rom'));
+    var ds = cards[i].querySelector('.mt-disk').textContent.replace('盘 ', '').split(',');
+    for (var di = 0; di < ds.length; di++) { var d = ds[di].trim(); if (d) disks[d] = true; }
+  }
+  document.getElementById('headerSub').textContent = TOTAL + ' 款游戏 · ' + Math.round(totalSize) + ' GB · ' + Object.keys(disks).length + ' 个存储盘';
+}
+
+init();
+</script>
+</body>
+</html>
