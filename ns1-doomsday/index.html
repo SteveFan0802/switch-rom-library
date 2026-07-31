@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NS1 末日游戏 · 容量 / 时长详览（按容量升序）</title>
+<style>
+  :root {
+    --bg: #0c0a08;
+    --bg2: #120f0b;
+    --card: #17130e;
+    --card-hover: #1f1a13;
+    --line: #2a231a;
+    --text: #ddd6c9;
+    --dim: #8a8170;
+    --bright: #f0e9da;
+    --accent: #d9772f;      /* 琥珀 */
+    --accent2: #c0392b;     /* 警示红 */
+    --green: #5f8d4e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(217,119,47,0.10) 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    line-height: 1.7;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 64px 24px 46px;
+    text-align: center;
+    border-bottom: 2px solid var(--line);
+  }
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, transparent, transparent 76px, rgba(217,119,47,0.045) 76px, rgba(217,119,47,0.045) 78px),
+      repeating-linear-gradient(0deg, transparent, transparent 76px, rgba(217,119,47,0.03) 76px, rgba(217,119,47,0.03) 78px);
+    pointer-events: none;
+  }
+  .hero h1 {
+    position: relative;
+    font-size: 2.5em;
+    letter-spacing: 2px;
+    color: var(--bright);
+    text-shadow: 0 0 32px rgba(217,119,47,0.35);
+  }
+  .hero h1 .ic { color: var(--accent); }
+  .hero .sub {
+    position: relative;
+    margin-top: 12px;
+    color: var(--dim);
+    font-size: 1.02em;
+  }
+  .hero .sub b { color: var(--accent); font-weight: 600; }
+
+  /* ===== STATS ===== */
+  .stats {
+    position: relative;
+    max-width: 1080px;
+    margin: 30px auto 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    padding: 0 20px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .stat .num { font-size: 1.7em; font-weight: 700; color: var(--accent); }
+  .stat .lab { font-size: 0.8em; color: var(--dim); margin-top: 4px; }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* ===== 容量天梯 ===== */
+  .ladder-wrap { margin: 46px 0 10px; }
+  .sec-title {
+    font-size: 1.35em; color: var(--bright);
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 18px;
+  }
+  .sec-title .bk { font-size: 0.5em; background: var(--accent2); color: #fff; padding: 2px 10px; border-radius: 12px; font-weight: 400; }
+  .legend { font-size: 0.78em; color: var(--dim); margin: -6px 0 16px; }
+  .ladder {
+    display: flex; flex-direction: column; gap: 4px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+  }
+  .lrow { display: flex; align-items: center; gap: 10px; }
+  .lname { width: 200px; flex-shrink: 0; font-size: 0.82em; color: var(--text); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lbar-track { flex: 1; background: #0c0a07; border-radius: 5px; height: 18px; overflow: hidden; position: relative; }
+  .lbar { height: 100%; border-radius: 5px; min-width: 2px; transition: width 0.6s ease; }
+  .lsize { width: 64px; flex-shrink: 0; font-size: 0.8em; color: var(--bright); font-weight: 600; text-align: right; }
+
+  /* ===== 卡片列表 ===== */
+  .cards { margin-top: 40px; display: flex; flex-direction: column; gap: 18px; }
+  .card {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 26px rgba(0,0,0,0.5); }
+
+  .c-left {
+    position: relative;
+    padding: 20px 16px;
+    background: linear-gradient(160deg, rgba(217,119,47,0.10), rgba(0,0,0,0));
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .rank {
+    position: absolute; top: 10px; left: 12px;
+    font-size: 0.95em; font-weight: 700; color: var(--dim);
+    letter-spacing: 1px;
+  }
+  .c-size-num { font-size: 2.1em; font-weight: 800; color: var(--bright); line-height: 1; }
+  .c-size-unit { font-size: 0.5em; color: var(--dim); font-weight: 400; }
+  .c-size-cap { font-size: 0.7em; color: var(--dim); margin-top: 6px; }
+  .c-bar-track { width: 100%; height: 8px; background: #0a0806; border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .c-bar { height: 100%; border-radius: 4px; }
+  .c-pct { font-size: 0.66em; color: var(--dim); margin-top: 5px; }
+
+  .c-right { padding: 18px 22px; }
+  .c-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .c-zh { font-size: 1.22em; font-weight: 700; color: var(--bright); }
+  .c-en { font-size: 0.78em; color: var(--dim); margin-top: 2px; }
+  .c-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 12px; }
+  .c-tags span { font-size: 0.72em; background: #221b12; color: var(--dim); border: 1px solid var(--line); padding: 2px 9px; border-radius: 4px; }
+  .c-tags span.cold { color: var(--accent); border-color: #5a3a1e; }
+  .c-tags span.free { color: var(--green); border-color: #34502a; }
+
+  .c-time { display: flex; gap: 18px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .c-time .t { display: flex; flex-direction: column; }
+  .c-time .t .tv { font-size: 1.15em; font-weight: 700; color: var(--accent); }
+  .c-time .t .tl { font-size: 0.68em; color: var(--dim); }
+  .c-time .t .tv small { font-size: 0.6em; color: var(--dim); font-weight: 400; }
+
+  .c-desc { font-size: 0.9em; color: var(--text); line-height: 1.7; }
+  .c-note { font-size: 0.74em; color: var(--dim); margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .c-note .est { color: var(--accent); }
+
+  /* ===== FOOTER ===== */
+  .foot {
+    max-width: 1080px; margin: 50px auto 0; padding: 26px 20px 0; border-top: 1px solid var(--line);
+    color: var(--dim); font-size: 0.8em;
+  }
+  .foot p { margin-bottom: 8px; }
+  .foot b { color: var(--accent); }
+  .foot .src { margin-top: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+
+  .totop { position: fixed; bottom: 22px; right: 22px; background: var(--accent); color: #1a1208; font-weight: 700; border: none; border-radius: 50%; width: 46px; height: 46px; font-size: 1.2em; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.5); display: none; }
+  .totop.show { display: block; }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .card { grid-template-columns: 1fr; }
+    .c-left { border-right: none; border-bottom: 1px solid var(--line); flex-direction: row; justify-content: space-between; align-items: center; }
+    .rank { position: static; }
+    .lname { width: 110px; font-size: 0.72em; }
+    .hero h1 { font-size: 1.7em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1><span class="ic">☢</span> NS1 末日游戏 · 容量 / 时长详览</h1>
+  <p class="sub">你挑的 <b>19 款游戏 / 25 张卡片</b>（生化按 7 部独立排）· <b>按 NS 安装容量从小到大</b>排列 · 数据联网核实</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="num" id="st-count">—</div><div class="lab">游戏 / 卡片数</div></div>
+  <div class="stat"><div class="num" id="st-total">—</div><div class="lab">全部装下需 (GB)</div></div>
+  <div class="stat"><div class="num" id="st-range">—</div><div class="lab">容量区间 (GB)</div></div>
+  <div class="stat"><div class="num" id="st-free">—</div><div class="lab">免费游戏</div></div>
+</div>
+
+<div class="container">
+
+  <div class="ladder-wrap">
+    <div class="sec-title">容量天梯 <span class="bk">谁最吃 SD 卡</span></div>
+    <p class="legend">颜色由绿（小容量）到红（大容量）表示占用程度 · 条长 = 相对最大容量比例</p>
+    <div class="ladder" id="ladder"></div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+</div>
+
+<div class="foot">
+  <p><b>排序说明：</b>全部 25 张卡片严格按 NS 安装容量（eShop 下载/安装所需空间）升序排列，便于你按 SD 卡余量决定先下哪款。</p>
+  <p><b>容量提示：</b>实际占用会随后续补丁更新增长；NS 最大支持 2TB microSD。本清单 25 款全装约 <b>240GB</b>，128GB 卡较吃紧，建议 256GB 起步、512GB 更从容。</p>
+  <p><b>云游戏已排除：</b>生化危机 7/8、生化危机 2/3 重制版、消逝的光芒 2、求生之路 2 等 NS 仅有云串流版本，本表未收录。</p>
+  <div class="src">
+    <b>数据来源与可信度：</b>容量以任天堂 eShop 各区域官方下载体积为主（dekudeals 辅助）；时长以 HowLongToBeat「Main Story / Completionist」为准。
+    标注 <span class="est">≈（约）</span> 的为样本较少的估计值（生化危机0、末日方舟、行尸走肉：命运）；「沙盒·无限 / 随心」类（辐射：避难所、劫后余生）无固定主线通关概念；「—」为未查到可靠数据（越陆、部分全收集时长）。容量为 NS 原生版，不含云游戏。
+  </div>
+</div>
+
+<button class="totop" id="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+const games = [
+  { zh:"最后的车站", en:"The Final Station", tags:["横版冒险","末日列车","冷门"], size:0.3, main:4.5, full:7.5,
+    desc:"驾驶火车穿越文明崩塌后的世界。在各车站停靠时探索废弃建筑、搜集物资、对抗变异生物，回车维修设备、照顾乘客。极简像素画风下隐藏悬念迭起的末日叙事，每到一个站点都令人不安。容量极小，适合塞进 SD 卡边角。" },
+  { zh:"庇护所", en:"Sheltered", tags:["生存模拟","核战末日","冷门"], size:0.6, main:21.5, full:33,
+    desc:"核战爆发，你带着家人在地堡中求生。管理氧气、食物、水与辐射，派遣成员外出搜刮，处理疾病与精神崩溃。硬核资源管理生存模拟，每个抉择都关乎全家生死——容量迷你却相当耐玩。" },
+  { zh:"天堂之尘", en:"Heaven Dust", tags:["生存恐怖","俯视角","冷门"], size:0.8, main:3, full:7,
+    desc:"在一座沦为秘密研究中心的宅邸中醒来，四周满是丧尸与致命陷阱。致敬经典《生化危机》的俯视角独立恐怖游戏，融合探索、解谜与资源管理，氛围营造出色，是 NS 上最被低估的丧尸恐怖佳作之一。" },
+  { zh:"天堂之尘 2", en:"Heaven Dust 2", tags:["生存恐怖","多结局","冷门"], size:1.1, main:7.5, full:11,
+    desc:"前作续篇，从冷冻舱苏醒后置身被丧尸围困的地下研究基地。战斗系统大幅强化，新增多种武器与潜行要素，支持多结局。以独立游戏体量做到了不输商业作品的丧尸恐怖体验。" },
+  { zh:"末日方舟", en:"Delivery From the Pain", tags:["生存恐怖","多结局","含中文"], size:1.1, main:17, full:null, estMain:true,
+    desc:"国产丧尸生存游戏。抗癌研究所「永生钥匙」致疫苗失败、人类变丧尸。玩家在 3D 城市探索、搜集、建造庇护所，遭遇 NPC 幸存者——命运取决于你的选择。十多种技能丧尸 + 四个 Boss，独特潜行系统与多结局设计，叙事最有深度的独立丧尸作之一。" },
+  { zh:"DYSMANTLE", en:"DYSMANTLE", tags:["开放世界","拆解建造","含中文"], size:1.2, main:32, full:73.5,
+    desc:"后启示录开放世界生存，丧尸横行的孤岛上 99% 物体可拆解为材料。打造永久武器、建造基地、种植烹饪、解谜升级。画风清新但末世氛围浓厚，节奏从容，被称为「最惬意的末日丧尸游戏」。" },
+  { zh:"辐射：避难所", en:"Fallout Shelter", tags:["模拟经营","免费","核战末日"], size:1.8, main:null, full:null, sandbox:true,
+    desc:"Bethesda 出品的免费核战后避难所经营游戏。建造地下避难所、分配居民工作、繁衍后代、派遣探索队搜集废土物资、抵御变异生物入侵。简单上瘾的模拟经营，完美还原《辐射》废土世界观。免费，先下不亏。" },
+  { zh:"越陆", en:"Overland", tags:["回合制策略","公路旅行","冷门"], size:1.8, main:null, full:null, unknown:true,
+    desc:"末日公路旅行策略游戏。驾驶车辆从美国西海岸向东行驶，每站遭遇随机事件与变异生物。汽油、食物、医疗包精打细算，可救可弃的幸存者、有限的座位与燃料，每个决策都是残酷取舍。极简低多边形美术，冷门到极致。" },
+  { zh:"劫后余生", en:"Surviving the Aftermath", tags:["城市建造","殖民地管理","含中文"], size:2.4, main:null, full:null, sandbox:true,
+    desc:"末日后的殖民地建造与管理模拟。在各种灾难蹂躏的世界建立幸存者社区，管理资源、科技树与殖民者幸福度。派遣探索队考察废土、遭遇随机事件。前期建设紧迫感十足，后期节奏偏慢，玩到爽为止。" },
+  { zh:"这是我的战争：完全版", en:"This War of Mine: Complete Edition", tags:["战争生存","道德抉择","含中文"], size:4.0, main:11, full:null,
+    desc:"以围城战为背景的平民生存模拟。白天躲藏废墟、夜晚外出搜集，管理饥饿、伤病与精神状态。每个 NPC 有独立故事，残酷的道德抉择让人夜不能寐。NS 完全版含所有 DLC 与「孩子们」扩展，反战题材巅峰。" },
+  { zh:"原子 RPG", en:"ATOM RPG", tags:["回合制RPG","苏联核战","冷门"], size:4.2, main:30, full:87.5,
+    desc:"《辐射》风格的独立 CRPG，设定在 1986 年苏联核战后的废土。角色创建致敬辐射，回合制 AP 战斗、垃圾合成、丰富 NPC 与支线。画面古朴但废土叙事与苏联风味黑色幽默独一无二。" },
+  { zh:"遗迹：灰烬重生", en:"Remnant: From the Ashes", tags:["第三人称射击","魂系","含中文"], size:6.7, main:13, full:58.5,
+    desc:"异次元古老邪恶「根蔓」入侵导致世界崩坏，穿越传送门探索随机生成的末日世界。融合硬核射击与魂系战斗，20 个史诗 Boss、100+ 种敌人。支持 3 人在线合作，被称为「枪战版黑暗之魂」，基础版容量不大、打补丁后约 8GB。" },
+  { zh:"行尸走肉：命运", en:"The Walking Dead: Destinies", tags:["动作冒险","剧情分支","冷门"], size:7.2, main:7, full:10, estMain:true, estFull:true,
+    desc:"以《行尸走肉》美剧 1-4 季为蓝本的动作冒险。扮演瑞克团队，关键剧情节点可做出不同于原剧的选择，改变角色命运。制作较粗糙、评价不高，但作为丧尸题材剧情游戏仍具收藏价值。" },
+  { zh:"突变元年：伊甸园之路", en:"Mutant Year Zero: Road to Eden", tags:["回合制战棋","潜行","含中文"], size:8.1, main:13, full:23.5,
+    desc:"核战废土上的战棋游戏，虚幻 4 打造。人类灭绝后，变异人与动物组成联盟求生。玩法接近《幽浮》，独创「潜行→战斗」衔接——战前自由潜行侦察、布置阵型，暴露即进入回合制战斗。高难度下潜行是生存关键。" },
+  { zh:"生化危机 4", en:"Resident Evil 4", tags:["越肩射击","含中文"], size:12.0, main:15.5, full:33,
+    desc:"里昂奉命拯救被邪教掳走的总统女儿，越肩视角革命性之作。NS 移植流畅，是系列在掌机上体验最顺滑的一部，丧尸与村民的压迫感十足。" },
+  { zh:"生化危机：启示录", en:"Resident Evil Revelations", tags:["生存射击","双人合作","含中文"], size:12.1, main:8.5, full:35,
+    desc:"介于 4 和 5 之间的海上幽灵船求生之作。支持双人合作与 Joy-Con 体感瞄准，是 NS 上体验最完整的丧尸恐怖合集之一，兼顾叙事与射击。" },
+  { zh:"废土 2：导演剪辑版", en:"Wasteland 2: Director's Cut", tags:["回合制RPG","核战废土","经典"], size:12.2, main:41, full:100,
+    desc:"《辐射》精神鼻祖的续作。核战后亚利桑那废土，率领游骑兵小队维护秩序、探索遗迹、面对道德两难。回合制战斗、丰富对话分支，老派 CRPG 的废土体验，选择与后果深度远超一般 RPG。" },
+  { zh:"生化危机 0", en:"Resident Evil 0", tags:["生存恐怖","卡普空","含中文"], size:13.5, main:8, full:23, estMain:true, estFull:true,
+    desc:"洋馆事件的前传，从列车到地下训练设施。双主角切换解谜、无仓库道具管理更硬核，奠定生存恐怖基调的原点之作。" },
+  { zh:"地铁：归来", en:"Metro Redux", tags:["第一人称","核战末日","含中文"], size:13.9, main:17.5, full:52,
+    desc:"包含《地铁 2033》与《地铁：最后的曙光》两部合集。核战争后人类退居莫斯科地铁生存，地表充满辐射与变异生物。沉浸式末日氛围营造顶级，资源稀缺的窒息感与地下叙事令人叹服。" },
+  { zh:"生化危机 HD 复刻", en:"Resident Evil HD Remaster", tags:["生存恐怖","含中文"], size:14.4, main:11, full:32,
+    desc:"1996 初代的全面重制，洋馆惊魂的原点。谜题、丧尸与洋馆探索的鼻祖体验，画面现代化翻新，是体验系列本源的最佳入口。" },
+  { zh:"消逝的光芒：决定版", en:"Dying Light: Platinum Edition", tags:["第一人称","开放世界","含中文"], size:14.5, main:18, full:64.5,
+    desc:"NS 上最优秀的丧尸跑酷生存游戏。白天搜集、夜晚躲避变异丧尸追猎，掌机 720p 动态分辨率移植惊艳，海量丧尸压迫感无出其右。Platinum 版含 The Following 等大型 DLC。注意买美区/巴西版（日区锁区且血变黑）。" },
+  { zh:"生化危机 6", en:"Resident Evil 6", tags:["动作射击","含中文"], size:17.6, main:21, full:52,
+    desc:"系列动作成分最重的一部，4 条主角线交织的全球生化危机。虽被吐槽「太动作」，但内容量爆炸，适合想爽快打枪的玩家。" },
+  { zh:"生化危机 5", en:"Resident Evil 5", tags:["越肩射击","双人合作","含中文"], size:18.7, main:12, full:35,
+    desc:"非洲大陆的生化危机，系列首次主打双人合作。越肩射击成熟，敌人规模与爆炸场面升级，是与朋友联机清尸的经典选择。" },
+  { zh:"生化危机：启示录 2", en:"Resident Evil Revelations 2", tags:["生存射击","双人合作","含中文"], size:23.6, main:10, full:35.5,
+    desc:"克莱尔与莫伊拉（及后续巴里）的章节式求生。支持本地/在线双人合作，丧尸与「突变异形」并存，剧情张力与可玩性俱佳，容量在系列中最大。" },
+  { zh:"行尸走肉：终极系列", en:"The Walking Dead: The Telltale Definitive Series", tags:["叙事冒险","多选择","含中文"], size:46.5, main:42, full:48,
+    desc:"Telltale《行尸走肉》全 4 季合集（含 400 天等）。以李与克莱门汀的情感羁绊为主线，每个选择影响剧情与角色生死。叙事性极强的冒险游戏，丧尸末世中人性的挣扎令人难忘。四季节内容庞大，故容量惊人——是这份清单里最吃 SD 卡的一款。" },
+];
+
+// 排序（按容量升序，数据已有序，保险再排）
+games.sort((a,b)=>a.size-b.size);
+
+const maxSize = Math.max(...games.map(g=>g.size));
+const total = games.reduce((s,g)=>s+g.size,0);
+const freeCount = games.filter(g=>g.tags.includes("免费")).length;
+
+document.getElementById("st-count").textContent = games.length;
+document.getElementById("st-total").textContent = total.toFixed(1);
+document.getElementById("st-range").textContent = Math.min(...games.map(g=>g.size)) + "–" + maxSize;
+document.getElementById("st-free").textContent = freeCount;
+
+function hueFor(size){
+  const r = size / maxSize;            // 0..1
+  const hue = 125 * (1 - r);          // 绿(125) -> 红(0)
+  return `hsl(${hue.toFixed(0)}, 62%, 48%)`;
+}
+
+// 容量天梯
+const ladder = document.getElementById("ladder");
+games.forEach(g=>{
+  const w = Math.max(2, (g.size/maxSize)*100);
+  const row = document.createElement("div");
+  row.className = "lrow";
+  row.innerHTML = `<div class="lname" title="${g.zh}（${g.en}）">${g.zh}</div>
+    <div class="lbar-track"><div class="lbar" style="width:${w}%;background:${hueFor(g.size)}"></div></div>
+    <div class="lsize">${g.size} GB</div>`;
+  ladder.appendChild(row);
+});
+
+// 卡片
+const wrap = document.getElementById("cards");
+games.forEach((g,i)=>{
+  const w = Math.max(4, (g.size/maxSize)*100);
+  const pct = (g.size/total*100);
+  const tags = g.tags.map(t=>{
+    if(t==="冷门") return `<span class="cold">${t}</span>`;
+    if(t==="免费") return `<span class="free">${t}</span>`;
+    return `<span>${t}</span>`;
+  }).join("");
+
+  let timeHTML = "";
+  const fmt = (v,est)=> v===null ? "—" : (est?`<span class="est">≈${v}</span>`:v) + ' <small>h</small>';
+  if(g.sandbox){
+    timeHTML = `<div class="t"><div class="tv">沙盒</div><div class="tl">无固定通关 · 随心玩</div></div>`;
+  } else if(g.unknown){
+    timeHTML = `<div class="t"><div class="tv">—</div><div class="tl">未查到可靠数据</div></div>`;
+  } else {
+    timeHTML = `<div class="t"><div class="tv">${fmt(g.main,g.estMain)}</div><div class="tl">主线通关</div></div>
+                <div class="t"><div class="tv">${fmt(g.full,g.estFull)}</div><div class="tl">全收集 / 100%</div></div>`;
+  }
+
+  let note = "";
+  const estList = [];
+  if(g.estMain||g.estFull) estList.push("时长含估计值 ≈");
+  if(g.sandbox) estList.push("沙盒类无主线概念");
+  if(g.unknown) estList.push("时长未查到");
+  if(g.full===null && !g.sandbox && !g.unknown) estList.push("全收集时长未查到");
+  if(estList.length) note = `<div class="c-note"><span class="est">注：</span>${estList.join("；")}。</div>`;
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="c-left">
+      <div class="rank">#${String(i+1).padStart(2,"0")}</div>
+      <div class="c-size-num">${g.size}<span class="c-size-unit"> GB</span></div>
+      <div class="c-size-cap">安装容量</div>
+      <div class="c-bar-track"><div class="c-bar" style="width:${w}%;background:${hueFor(g.size)}"></div></div>
+      <div class="c-pct">占总额 ${pct.toFixed(1)}%</div>
+    </div>
+    <div class="c-right">
+      <div class="c-head">
+        <div>
+          <div class="c-zh">${g.zh}</div>
+          <div class="c-en">${g.en}</div>
+        </div>
+      </div>
+      <div class="c-tags">${tags}</div>
+      <div class="c-time">${timeHTML}</div>
+      <div class="c-desc">${g.desc}</div>
+      ${note}
+    </div>`;
+  wrap.appendChild(card);
+});
+
+// 回到顶部
+const btn = document.getElementById("totop");
+window.addEventListener("scroll", ()=>{ btn.classList.toggle("show", window.scrollY>500); });
+</script>
+
+</body>
+</html>
